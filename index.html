@@ -1936,6 +1936,468 @@ window.MicroscopeMiniGames = (function() {
   return { launch, stopAll };
 })();
 
+// ===== LILY'S NPK MADNESS (EXACT ENGINE & 3D ISOMETRIC GRID FROM DR. DIRT STORE) =====
+window.LilysNpkMadness = (function() {
+  let cleanupFn = null;
+  function stopAll() {
+    if (cleanupFn) { try { cleanupFn(); } catch(e) {} cleanupFn = null; }
+  }
+
+  const nutrients = ['N', 'P', 'K'];
+  const colors = { N: '#73ff39', P: '#e68aff', K: '#ffcd59', water: '#68d8ff' };
+  const names = { N: 'Nitrogen', P: 'Phosphorus', K: 'Potassium' };
+
+  function warning(progress) {
+    if (progress < 0.5) return { visible: progress < 0.12, frequency: 0 };
+    const late = (progress - 0.5) * 2;
+    const phase = 2 * late + 10 * late * late;
+    const duty = 0.5 + 0.48 * late;
+    return { visible: progress >= 0.97 || phase % 1 < duty, frequency: 2 + 20 * late };
+  }
+
+  function NpkGame(mode, level) {
+    this.mode = mode || 'timed';
+    this.level = level || 1;
+    this.balance = { N: 0, P: 0, K: 0 };
+    this.pulses = { N: 0, P: 0, K: 0 };
+    this.counts = { N: 0, P: 0, K: 0 };
+    this.rescueOrder = { N: 0, P: 0, K: 0 };
+    this.cell = 12;
+    this.score = 0;
+    this.caughtNutrients = 0;
+    this.elapsed = 0;
+    this.status = 'playing';
+    this.pieces = [];
+    this.untilSpawn = 1.2;
+    this.serial = 0;
+    this.lostType = null;
+    this.accel = 1;
+  }
+  NpkGame.prototype.speed = function() {
+    if (this.mode === 'timed') return 1 + (this.level - 1) * 0.15;
+    const a = this.accel;
+    return this.caughtNutrients <= 25
+      ? 0.75 + this.caughtNutrients * a / 100
+      : 0.75 + 25 * a / 100 + (this.caughtNutrients - 25) * a / 200;
+  };
+  NpkGame.prototype.driftRate = function() {
+    if (this.mode === 'infinite') return 2.4 * Math.min(2, this.speed());
+    return Math.round(Math.min(4, 2 + (this.level - 1) * 0.1) * 100) / 100;
+  };
+  NpkGame.prototype.spawn = function(type) {
+    if (!type) {
+      const self = this;
+      const needs = nutrients.filter(nutrient => {
+        const value = self.balance[nutrient];
+        if (Math.abs(value) < 40) return false;
+        const rescue = value > 0 ? 'water' : nutrient;
+        return !self.pieces.some(p => p.type === rescue && p.duration - p.age < (100 - Math.abs(value)) / self.driftRate());
+      }).sort((a, b) => Math.abs(self.balance[b]) - Math.abs(self.balance[a]) || self.rescueOrder[a] - self.rescueOrder[b]);
+      type = needs.length ? (this.balance[needs[0]] > 0 ? 'water' : needs[0]) : ['N', 'P', 'K', 'water'][Math.floor(Math.random() * 4)];
+    }
+    if (this.pieces.length >= 2) return null;
+    const word = type !== 'water' && ++this.counts[type] % 10 === 0;
+    const piece = {
+      id: ++this.serial, type, word,
+      label: word ? names[type] : type,
+      cell: Math.floor(Math.random() * 25),
+      age: 0,
+      duration: 4.5 / this.speed()
+    };
+    if (this.mode === 'infinite') {
+      piece.duration *= 1 + 0.5 * Math.max(0, 1 - this.caughtNutrients / 25);
+    }
+    nutrients.forEach(nutrient => {
+      const value = this.balance[nutrient];
+      if ((type === nutrient && value <= -40) || (type === 'water' && value >= 40)) {
+        piece.duration = Math.min(piece.duration, (100 - Math.abs(value)) / this.driftRate() * 0.6);
+      }
+    });
+    this.pieces.push(piece);
+    nutrients.forEach(nutrient => {
+      if ((type === nutrient && this.balance[nutrient] <= -40) || (type === 'water' && this.balance[nutrient] >= 40)) {
+        this.rescueOrder[nutrient] = piece.id;
+      }
+    });
+    return piece;
+  };
+  NpkGame.prototype.move = function(dx, dy) {
+    if (this.status !== 'playing') return;
+    const x = Math.max(0, Math.min(4, (this.cell % 5) + dx));
+    const y = Math.max(0, Math.min(4, Math.floor(this.cell / 5) + dy));
+    this.cell = y * 5 + x;
+  };
+  NpkGame.prototype.setBalance = function(type, value) {
+    const previous = this.balance[type];
+    if (Math.abs(value) <= 2) value = 0;
+    this.balance[type] = value;
+    if (previous !== 0 && value === 0) this.pulses[type]++;
+  };
+  NpkGame.prototype.checkLoss = function() {
+    nutrients.some(type => {
+      if (Math.abs(this.balance[type]) >= 100) {
+        this.status = 'lost'; this.lostType = type; return true;
+      }
+      return false;
+    });
+  };
+  NpkGame.prototype.land = function(piece) {
+    if (this.status !== 'playing' || piece.cell !== this.cell) return;
+    if (piece.type === 'water') {
+      nutrients.forEach(type => {
+        if (this.balance[type] > 0) this.setBalance(type, Math.max(0, this.balance[type] - 24));
+      });
+      this.score += 15;
+    } else {
+      this.caughtNutrients++;
+      this.setBalance(piece.type, this.balance[piece.type] + 30);
+      this.score += piece.word ? 50 : 10;
+    }
+    if (window.ArcadeAudio) window.ArcadeAudio.pickup();
+    this.checkLoss();
+  };
+  NpkGame.prototype.tick = function(dt) {
+    if (this.status !== 'playing') return;
+    this.checkLoss();
+    if (this.status !== 'playing') return;
+    dt = this.mode === 'timed' ? Math.min(dt, Math.max(0, 60 - this.elapsed)) : dt;
+    this.elapsed += dt;
+    nutrients.forEach(type => {
+      const before = this.balance[type];
+      this.balance[type] = before + (before > 0 ? 1 : -1) * this.driftRate() * dt;
+    });
+    this.checkLoss();
+    if (this.status !== 'playing') return;
+    this.untilSpawn -= dt;
+    while (this.untilSpawn <= 0) {
+      this.spawn();
+      this.untilSpawn += 1.6 / this.speed();
+    }
+    this.pieces = this.pieces.filter(piece => {
+      piece.age += dt;
+      if (piece.age >= piece.duration * 0.9 && piece.cell === this.cell) { this.land(piece); return false; }
+      if (piece.age >= piece.duration) { this.land(piece); return false; }
+      return true;
+    });
+    if (this.status === 'playing' && this.mode === 'timed' && this.elapsed >= 60) {
+      this.status = 'won';
+    }
+  };
+
+  function launch(stage, setHud, addTickets, opts) {
+    stopAll();
+    stage.innerHTML = `
+      <div style="width:100%;height:100%;background:#080e0b;color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 8px 8px;overflow:hidden;gap:4px;">
+        <div style="width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;background:#102420;border:1.5px solid #73ff39;border-radius:10px;padding:5px 10px;">
+          <div style="display:flex;gap:5px;align-items:center;">
+            <button class="mode-pill active" id="npk-m-timed" style="padding:3px 9px;font-size:11px;">60s LEVELS</button>
+            <button class="mode-pill" id="npk-m-inf" style="padding:3px 9px;font-size:11px;">INFINITE</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;font-family:monospace;font-size:12px;font-weight:900;">
+            <span id="npk-lvl" style="color:#73ff39;">LV 1</span>
+            <span id="npk-lives" style="color:#e68aff;">♥♥♥</span>
+            <span id="npk-time" style="color:#ffcd59;">60.0s</span>
+            <span id="npk-score" style="color:#68d8ff;">0</span>
+          </div>
+          <button class="mini-btn" id="npk-start" style="background:#73ff39;color:#080e0b;padding:4px 10px;">START</button>
+        </div>
+
+        <div style="flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;position:relative;">
+          <canvas id="npk-canvas" width="720" height="740" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;border:1.5px solid #1f5b45;touch-action:none;"></canvas>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:440px;gap:6px;">
+          <div id="npk-msg" style="font-size:11px;color:#a5c9b4;flex:1;line-height:1.25;">Catch needed N/P/K; water lowers HIGH meters! Tap square (-10) or use arrows.</div>
+          <div style="display:grid;grid-template-columns:repeat(2,44px);gap:4px;shrink:0;">
+            <button class="pad-btn" data-npkm="left"  style="min-width:44px;height:38px;font-size:16px;padding:0;" title="NW">↖</button>
+            <button class="pad-btn" data-npkm="up"    style="min-width:44px;height:38px;font-size:16px;padding:0;" title="NE">↗</button>
+            <button class="pad-btn" data-npkm="down"  style="min-width:44px;height:38px;font-size:16px;padding:0;" title="SW">↙</button>
+            <button class="pad-btn" data-npkm="right" style="min-width:44px;height:38px;font-size:16px;padding:0;" title="SE">↘</button>
+          </div>
+        </div>
+      </div>`;
+
+    const canvas = stage.querySelector('#npk-canvas');
+    const ctx = canvas.getContext('2d');
+    const btnTimed = stage.querySelector('#npk-m-timed');
+    const btnInf = stage.querySelector('#npk-m-inf');
+    const btnStart = stage.querySelector('#npk-start');
+    const msgEl = stage.querySelector('#npk-msg');
+    const lvlEl = stage.querySelector('#npk-lvl');
+    const livesEl = stage.querySelector('#npk-lives');
+    const timeEl = stage.querySelector('#npk-time');
+    const scoreEl = stage.querySelector('#npk-score');
+
+    let mode = 'timed', level = 1, lives = 3, runScore = 0, caughtCarry = 0;
+    let game = null, lastStatus = '', resultTime = 0, movingUntil = 0;
+    let pulseSeen = { N: 0, P: 0, K: 0 }, pulseTime = { N: -1, P: -1, K: -1 };
+    let rafId = null, lastTs = null, acc = 0;
+
+    function center(cell) {
+      const x = cell % 5, y = Math.floor(cell / 5);
+      return { x: 360 + (x - y) * 70, y: 200 + (x + y) * 35 };
+    }
+    function polygon(pts, fill, stroke, width) {
+      ctx.beginPath();
+      pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width || 1; ctx.stroke(); }
+    }
+    function drawText(label, x, y, size, color) {
+      ctx.save(); ctx.font = 'bold ' + size + 'px Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = color || '#fff'; ctx.fillText(label, x, y); ctx.restore();
+    }
+    function tiltWarning(label, x, active, value) {
+      const strength = active ? Math.min(1, Math.abs(value) / 100) : 0;
+      const b = active ? Math.round(170 + strength * 85) : 85;
+      ctx.save(); ctx.shadowColor = '#ffdc65'; ctx.shadowBlur = active ? 4 + strength * 20 : 0;
+      drawText(label, x, 68, active ? 12 + strength * 6 : 11, active ? `rgb(${b},${b},${Math.round(b*0.6)})` : '#555');
+      ctx.restore();
+    }
+    function drawDrop(x, y, size) {
+      ctx.save(); ctx.translate(x, y);
+      ctx.beginPath(); ctx.moveTo(0, -size);
+      ctx.bezierCurveTo(-size * 1.7, size, size * 1.7, size, 0, -size);
+      ctx.fillStyle = colors.water; ctx.fill();
+      ctx.strokeStyle = '#061015'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.restore();
+    }
+    // Illustrated cartoon Lily standing on the isometric tile!
+    function drawLily(x, y, elapsed, celebrate) {
+      const bounce = celebrate ? Math.abs(Math.sin(elapsed * 10)) * 16 : (elapsed < movingUntil ? Math.abs(Math.sin(elapsed * 16)) * 6 : Math.sin(elapsed * 3) * 1.5);
+      ctx.save(); ctx.translate(x, y - bounce);
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(0, 6 + bounce * 0.4, 20, 8, 0, 0, Math.PI * 2); ctx.fill();
+      // Legs & boots
+      ctx.fillStyle = '#1e3a8a'; ctx.fillRect(-10, -22, 8, 22); ctx.fillRect(2, -22, 8, 22);
+      ctx.fillStyle = '#ffcd59'; ctx.fillRect(-12, -5, 10, 6); ctx.fillRect(2, -5, 10, 6);
+      // Green garden shirt + overalls
+      ctx.fillStyle = '#73ff39'; ctx.beginPath(); ctx.roundRect(-14, -48, 28, 28, 7); ctx.fill();
+      ctx.strokeStyle = '#061015'; ctx.lineWidth = 2.5; ctx.stroke();
+      // Arms raised to catch!
+      ctx.strokeStyle = '#f6cba8'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      const armUp = celebrate ? -66 : -54;
+      ctx.beginPath(); ctx.moveTo(-13, -42); ctx.lineTo(-24, armUp); ctx.moveTo(13, -42); ctx.lineTo(24, armUp); ctx.stroke();
+      // Head + brown hair + bow
+      ctx.fillStyle = '#5c3a21';
+      ctx.beginPath(); ctx.arc(0, -64, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-16, -62, 7, 0, Math.PI * 2); ctx.arc(16, -62, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f6cba8';
+      ctx.beginPath(); ctx.arc(0, -61, 13, 0, Math.PI * 2); ctx.fill();
+      // Eyes & happy smile
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-4.5, -63, 2, 0, Math.PI * 2); ctx.arc(4.5, -63, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -58, 4.5, 0.15, Math.PI - 0.15); ctx.stroke();
+      // Pink flower/bow on top
+      ctx.fillStyle = '#e68aff'; ctx.beginPath(); ctx.arc(0, -78, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function startRound() {
+      if (lives <= 0) { lives = 3; runScore = 0; }
+      game = new NpkGame(mode, level);
+      if (mode === 'infinite') game.caughtNutrients = caughtCarry;
+      lastStatus = 'playing';
+      pulseSeen = { N: 0, P: 0, K: 0 }; pulseTime = { N: -1, P: -1, K: -1 };
+      btnStart.textContent = 'RESTART';
+      msgEl.textContent = 'Catch low nutrients (N/P/K). Catch water when meters are HIGH!';
+      if (window.ArcadeAudio) window.ArcadeAudio.coin();
+    }
+
+    function moveDir(d) {
+      if (!game || game.status !== 'playing') return;
+      const map = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+      const delta = map[d];
+      if (delta) { game.move(delta[0], delta[1]); movingUntil = game.elapsed + 0.25; }
+    }
+
+    btnTimed.onclick = () => {
+      mode = 'timed'; level = 1; lives = 3; runScore = 0; caughtCarry = 0; game = null;
+      btnTimed.classList.add('active'); btnInf.classList.remove('active');
+      btnStart.textContent = 'START'; msgEl.textContent = '60-second levels: survive 60s to advance!';
+    };
+    btnInf.onclick = () => {
+      mode = 'infinite'; level = 1; lives = 3; runScore = 0; caughtCarry = 0; game = null;
+      btnInf.classList.add('active'); btnTimed.classList.remove('active');
+      btnStart.textContent = 'START'; msgEl.textContent = 'Infinite mode: accelerates with every caught nutrient!';
+    };
+    btnStart.onclick = startRound;
+
+    stage.querySelectorAll('[data-npkm]').forEach(b => {
+      b.addEventListener('pointerdown', e => { e.preventDefault(); moveDir(b.dataset.npkm); });
+    });
+
+    canvas.addEventListener('pointerdown', e => {
+      if (!game || game.status !== 'playing') { startRound(); return; }
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * 720 / rect.width;
+      const y = (e.clientY - rect.top) * 740 / rect.height;
+      for (let cell = 0; cell < 25; cell++) {
+        const p = center(cell);
+        if (Math.abs(x - p.x) / 70 + Math.abs(y - p.y) / 35 <= 1) {
+          if (cell !== game.cell) {
+            const cost = Math.min(10, runScore + game.score);
+            game.score -= cost;
+            game.cell = cell;
+            movingUntil = game.elapsed + 0.3;
+            msgEl.textContent = cost ? `Quick jump (-${cost} pts)` : 'Quick jump!';
+          }
+          break;
+        }
+      }
+    });
+
+    const onKD = e => {
+      const k = e.key.toLowerCase();
+      const d = { arrowup:'up', w:'up', arrowdown:'down', s:'down', arrowleft:'left', a:'left', arrowright:'right', d:'right' }[k];
+      if (d) { e.preventDefault(); moveDir(d); }
+    };
+    window.addEventListener('keydown', onKD);
+
+    function draw() {
+      ctx.clearRect(0, 0, 720, 740);
+      ctx.fillStyle = '#080e0b'; ctx.fillRect(0, 0, 720, 740);
+      drawText('WATCH THE SKY. WATCH YOUR BALANCE.', 360, 56, 18, '#73ff39');
+
+      const active = game ? game.cell : 12;
+      for (let row = 0; row < 5; row++) for (let col = 0; col < 5; col++) {
+        const cell = row * 5 + col, p = center(cell);
+        polygon([[p.x - 70, p.y], [p.x, p.y + 35], [p.x, p.y + 49], [p.x - 70, p.y + 14]], '#777', '#111');
+        polygon([[p.x, p.y + 35], [p.x + 70, p.y], [p.x + 70, p.y + 14], [p.x, p.y + 49]], '#fff', '#111');
+        polygon([[p.x, p.y - 35], [p.x + 70, p.y], [p.x, p.y + 35], [p.x - 70, p.y]], '#050505', '#73ff39');
+        if (game) game.pieces.forEach(piece => {
+          if (piece.cell !== cell || !warning(piece.age / piece.duration).visible) return;
+          polygon([[p.x, p.y - 32], [p.x + 64, p.y], [p.x, p.y + 32], [p.x - 64, p.y]], colors[piece.type] + '99', colors[piece.type], 3);
+        });
+        if (cell === active) {
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 17, 8, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
+      const pl = center(active);
+      const elapsed = game ? game.elapsed : 0;
+      drawLily(pl.x, pl.y + 4, elapsed, game && game.status === 'won');
+
+      if (game) {
+        game.pieces.slice().sort((a, b) => center(a.cell).y - center(b.cell).y).forEach(piece => {
+          const target = center(piece.cell), progress = piece.age / piece.duration;
+          const y = 80 + (target.y - 80) * Math.max(0, (progress - 0.08) / 0.92);
+          if (progress < 0.08 && progress > 0.04) return;
+          if (piece.type === 'water') drawDrop(target.x, y, 17);
+          else {
+            ctx.save(); ctx.font = 'bold ' + (piece.word ? 18 : 30) + 'px Arial, sans-serif';
+            ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#000';
+            ctx.strokeText(piece.label, target.x, y);
+            ctx.fillStyle = colors[piece.type]; ctx.fillText(piece.label, target.x, y);
+            ctx.restore();
+          }
+        });
+      }
+
+      nutrients.forEach((type, i) => {
+        const value = game ? game.balance[type] : 0;
+        const pulse = elapsed - pulseTime[type];
+        const sc = pulse >= 0 && pulse < 0.5 ? 1 + Math.sin(pulse / 0.5 * Math.PI) * 0.12 : 1;
+        ctx.save(); ctx.translate(120 + i * 240, 640); ctx.scale(sc, sc);
+        drawText(names[type], 0, -64, 18, colors[type]);
+        tiltWarning('TOO LITTLE', -58, value < 0, value);
+        tiltWarning('TOO MUCH', 58, value > 0, value);
+        polygon([[-17, 40], [0, 0], [17, 40]], '#344b37', colors[type], 2);
+        drawText(type, 0, 31, 19, colors[type]);
+        ctx.save();
+        ctx.rotate(Math.max(-1, Math.min(1, value / 100)) * 0.48);
+        ctx.strokeStyle = colors[type]; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(-90, 0); ctx.lineTo(90, 0); ctx.stroke();
+        let ballX = Math.max(-112, Math.min(112, value * 0.9)), ballY = -12;
+        if (game && game.status === 'lost' && game.lostType === type) {
+          ballX = value < 0 ? -108 : 108;
+          ballY += Math.pow(Math.min(1, (performance.now() - resultTime) / 1000), 2) * 250;
+        }
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ballX, ballY, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        drawText(Math.abs(value) <= 2 ? 'BALANCED' : value < 0 ? 'LOW' : 'HIGH', 0, -28, 12, colors[type]);
+        ctx.restore();
+      });
+
+      if (!game || game.status === 'won' || game.status === 'lost') {
+        ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(110, 165, 500, 105);
+        ctx.strokeStyle = '#73ff39'; ctx.lineWidth = 3; ctx.strokeRect(110, 165, 500, 105);
+        if (!game) {
+          drawText("LILY'S NPK MADNESS", 360, 212, 26, '#73ff39');
+          drawText('TAP GRID OR START TO PLAY', 360, 246, 16, '#ffcd59');
+        } else if (game.status === 'won') {
+          drawText('60 SECONDS! YOU WIN!', 360, 212, 26, '#73ff39');
+          drawText('TAP START FOR NEXT LEVEL', 360, 246, 16, '#ffcd59');
+        } else {
+          const low = game.balance[game.lostType] < 0;
+          const rTxt = (low ? 'NOT ENOUGH ' : 'TOO MUCH ') + names[game.lostType].toUpperCase();
+          drawText(rTxt, 360, 212, 24, '#ff6b6b');
+          drawText(lives > 0 ? `${lives} LIVES LEFT — TAP TO CONTINUE` : 'RUN OVER — TAP TO PLAY AGAIN', 360, 246, 16, '#ffcd59');
+        }
+      }
+    }
+
+    function loop(ts) {
+      rafId = requestAnimationFrame(loop);
+      if (game && !window.ArcadePaused && game.status === 'playing') {
+        acc += lastTs === null ? 0 : Math.min(0.1, (ts - lastTs) / 1000);
+        while (acc >= 1 / 60 && game.status === 'playing') {
+          game.tick(1 / 60);
+          acc -= 1 / 60;
+        }
+        nutrients.forEach(type => {
+          if (game.pulses[type] !== pulseSeen[type]) {
+            pulseSeen[type] = game.pulses[type]; pulseTime[type] = game.elapsed;
+          }
+        });
+        if (game.status !== lastStatus) {
+          lastStatus = game.status;
+          runScore += game.score;
+          caughtCarry = game.caughtNutrients;
+          if (game.status === 'won') {
+            level++;
+            const tix = 35 + level * 5;
+            addTickets(tix);
+            if (window.ArcadeAudio) window.ArcadeAudio.win();
+            btnStart.textContent = 'NEXT LV';
+            msgEl.textContent = `Level survived! +${tix} 🎟️ — tap NEXT LV for a faster round!`;
+          } else if (game.status === 'lost') {
+            resultTime = performance.now();
+            lives--;
+            if (window.ArcadeAudio) window.ArcadeAudio.lose();
+            const low = game.balance[game.lostType] < 0;
+            const nName = names[game.lostType].toLowerCase();
+            msgEl.textContent = low
+              ? `Not enough ${nName}! Catch more ${nName} to keep it fed.`
+              : `Too much ${nName}! A little more water would have cleaned that up.`;
+            btnStart.textContent = lives > 0 ? 'TRY AGAIN' : 'NEW RUN';
+            if (lives <= 0 && runScore > 0) {
+              const tix = Math.max(10, Math.floor(runScore / 15));
+              addTickets(tix);
+              if (opts && opts.showWinBanner) opts.showWinBanner("🌱 RUN COMPLETE!", `Final Score: ${runScore} • +${tix} 🎟️`);
+            }
+          }
+        }
+      }
+      lastTs = ts;
+      const totScore = runScore + (game && game.status === 'playing' ? game.score : 0);
+      lvlEl.textContent = mode === 'timed' ? `LV ${level}` : 'INF';
+      livesEl.textContent = '♥'.repeat(Math.max(0, lives));
+      timeEl.textContent = game ? ((mode === 'timed' ? Math.max(0, 60 - game.elapsed) : game.elapsed).toFixed(1) + 's') : (mode === 'timed' ? '60.0s' : '0.0s');
+      scoreEl.textContent = String(totScore);
+      setHud(`NPK | SCR ${totScore} | ${livesEl.textContent || '0'}`);
+      draw();
+    }
+    rafId = requestAnimationFrame(loop);
+    cleanupFn = () => { cancelAnimationFrame(rafId); window.removeEventListener('keydown', onKD); };
+  }
+
+  return { launch, stopAll };
+})();
+
 </script>
   <script>
 // === js/audio.js ===
@@ -3616,8 +4078,59 @@ window.ArcadeWorld3D = (function() {
       attachCoinSlot(g, 0, 0.76, 0.80, { id: gameId, kind: 'iframe', x, z }, { title: gameTitle }, null);
       g.position.set(x, 0, z); scene.add(g); addCollider(x, z, 2.4, 2.0);
     }
-    buildSecretArcadeCab(-4.8, -2.0, 0xe86854, 0xfacc15, '🏠 HOUSE CHAOS', 'KIDS vs. parents', '🥣 DAD & MOM vs KIDS', 'TAP COIN TO PLAY!', 'kids_vs_parents', 'KIDS vs. parents');
-    buildSecretArcadeCab( 4.8, -2.0, 0x1e293b, 0x38bdf8, '¿¿¿¿¿', '¿¿¿¿', '¿¿¿¿¿', '¿¿¿¿', 'secret_train', '¿¿¿¿¿ ¿¿¿¿');
+    buildSecretArcadeCab(-5.8, -2.0, 0xe86854, 0xfacc15, '🏠 HOUSE CHAOS', 'KIDS vs. parents', '🥣 DAD & MOM vs KIDS', 'TAP COIN TO PLAY!', 'kids_vs_parents', 'KIDS vs. parents');
+    buildSecretArcadeCab( 5.8, -2.0, 0x1e293b, 0x38bdf8, '¿¿¿¿¿', '¿¿¿¿', '¿¿¿¿¿', '¿¿¿¿', 'secret_train', '¿¿¿¿¿ ¿¿¿¿');
+
+    // DECORATED LILY'S NPK MADNESS ARCADE CABINET (CENTER OF WILEY'S SECRET ROOM!)
+    (function buildLilysNpkCabinet(x, z) {
+      const g = new THREE.Group();
+      const bodyM = new THREE.MeshLambertMaterial({ color: 0x0b2217 });
+      const darkM = new THREE.MeshLambertMaterial({ color: 0x080e0b });
+      // Main upright arcade cabinet body
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.5, 1.65), bodyM).translateY(1.75));
+      // Glowing Neon NPK Side T-Molding (Lime N on left, Purple P on right, Gold K top trim!)
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.54, 0.10), new THREE.MeshBasicMaterial({ color: 0x73ff39 })).translateX(-1.17).translateY(1.75).translateZ(0.82));
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.54, 0.10), new THREE.MeshBasicMaterial({ color: 0xe68aff })).translateX( 1.17).translateY(1.75).translateZ(0.82));
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.10, 0.12), new THREE.MeshBasicMaterial({ color: 0xffcd59 })).translateY(3.52).translateZ(0.82));
+      // Decorative Side-Art Panels (N-P-K Balance Badges on both sides!)
+      const sideArt = makeSignTex('🌱 N • P • K 💧', "LILY'S MADNESS", '#080e0b', '#73ff39', 'BALANCE THE TEETER-TOTTER!');
+      [-1.16, 1.16].forEach((sx, si) => {
+        const sp = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 2.3), new THREE.MeshBasicMaterial({ map: sideArt }));
+        sp.position.set(sx, 1.85, 0); sp.rotation.y = si === 0 ? -Math.PI/2 : Math.PI/2; g.add(sp);
+      });
+      // Glowing Overhead Marquee Box
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.68, 0.40), new THREE.MeshBasicMaterial({ map: makeSignTex('🌱 N • P • K • WATER 💧', "LILY'S NPK MADNESS", '#080e0b', '#73ff39') })).translateY(3.16).translateZ(0.80));
+      // Custom CRT Preview Screen showing the 5x5 Isometric Grid + Teeter-Totters!
+      const c = document.createElement('canvas'); c.width = 256; c.height = 192;
+      const cx2 = c.getContext('2d');
+      cx2.fillStyle = '#080e0b'; cx2.fillRect(0, 0, 256, 192);
+      cx2.strokeStyle = '#73ff39'; cx2.lineWidth = 4; cx2.strokeRect(3, 3, 250, 186);
+      cx2.fillStyle = '#73ff39'; cx2.font = 'bold 14px sans-serif'; cx2.textAlign = 'center';
+      cx2.fillText('WATCH THE SKY. WATCH BALANCE.', 128, 24);
+      // Mini 5x5 diamond grid
+      for (let r = 0; r < 5; r++) for (let cl = 0; cl < 5; cl++) {
+        const px = 128 + (cl - r) * 18, py = 46 + (cl + r) * 9;
+        cx2.beginPath(); cx2.moveTo(px, py-8); cx2.lineTo(px+16, py); cx2.lineTo(px, py+8); cx2.lineTo(px-16, py); cx2.closePath();
+        cx2.fillStyle = (r === 2 && cl === 2) ? '#73ff39' : '#102420'; cx2.fill();
+        cx2.strokeStyle = '#73ff39'; cx2.lineWidth = 1.5; cx2.stroke();
+      }
+      // Mini N / P / K teeter-totters at bottom
+      [['N','#73ff39',54],['P','#e68aff',128],['K','#ffcd59',202]].forEach(([lbl, col, tx]) => {
+        cx2.strokeStyle = col; cx2.lineWidth = 4; cx2.beginPath(); cx2.moveTo(tx-22, 160); cx2.lineTo(tx+22, 152); cx2.stroke();
+        cx2.fillStyle = col; cx2.font = 'bold 16px sans-serif'; cx2.fillText(lbl, tx, 180);
+      });
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 1.32), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+      scr.position.set(0, 2.15, 0.85); scr.rotation.x = -0.18; g.add(scr);
+      // Control Deck + Glowing NPK Buttons + Joystick
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.24, 0.78), darkM).translateY(1.36).translateZ(0.96));
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 6), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })).translateX(-0.55).translateY(1.54).translateZ(1.00));
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 8), new THREE.MeshBasicMaterial({ color: 0x73ff39 })).translateX(-0.55).translateY(1.68).translateZ(1.00));
+      [[-0.05, 0x73ff39], [0.22, 0xe68aff], [0.49, 0xffcd59], [0.76, 0x68d8ff]].forEach(([bx, col]) => {
+        g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.07, 8), new THREE.MeshBasicMaterial({ color: col })).translateX(bx).translateY(1.50).translateZ(1.04));
+      });
+      attachCoinSlot(g, 0, 0.76, 0.85, { id: 'lilys_npk_madness', kind: 'npk', x, z }, { title: "Lily's NPK Madness" }, null);
+      g.position.set(x, 0, z); scene.add(g); addCollider(x, z, 2.6, 2.2);
+    })(0.0, -2.0);
 
     const wSpawns = {
       lobby:        { x: 0, z: 11.4, yaw: 0 },
@@ -10105,7 +10618,7 @@ window.OutdoorAndLaser = (function() {
     const isWalkableRoom = ['minigolf','bowling','lasertag'].includes(id);
     document.getElementById('btn-back-room').style.display = 'inline-block';
 
-    window.RetroGames.stopAll(); window.FloorGamesA.stopAll(); window.FloorGamesB.stopAll(); window.OutdoorAndLaser.stopAll(); if (window.MicroscopeMiniGames) window.MicroscopeMiniGames.stopAll();
+    window.RetroGames.stopAll(); window.FloorGamesA.stopAll(); window.FloorGamesB.stopAll(); window.OutdoorAndLaser.stopAll(); if (window.MicroscopeMiniGames) window.MicroscopeMiniGames.stopAll(); if (window.LilysNpkMadness) window.LilysNpkMadness.stopAll();
 
     if (kind === 'retro') {
       const mKey = id === 'invaders' ? 'game_invaders' : (id === 'pacman' ? 'game_pacman' : (id === 'tetris' ? 'game_tetris' : 'game_retro'));
@@ -10150,6 +10663,11 @@ window.OutdoorAndLaser = (function() {
       window.MicroscopeMiniGames.launch(id, stageEl, setActiveHud, addTicketsFromGame, opts);
       return;
     }
+    if (kind === 'npk' && window.LilysNpkMadness) {
+      document.getElementById('active-game-title').textContent = "🌱 Lily's NPK Madness";
+      window.LilysNpkMadness.launch(stageEl, setActiveHud, addTicketsFromGame, opts);
+      return;
+    }
     if (kind === 'retro') window.RetroGames.launch(id, stageEl, theme, setActiveHud, addTicketsFromGame, opts);
     else if (['claw','cyclone','skeeball','darts','airhockey','whack','checkers'].includes(id)) window.FloorGamesA.launch(id, stageEl, theme, setActiveHud, addTicketsFromGame, opts);
     else if (['pool','pinball','slotcar','minigolf','bowling'].includes(id)) window.FloorGamesB.launch(id, stageEl, theme, setActiveHud, addTicketsFromGame, opts);
@@ -10157,7 +10675,7 @@ window.OutdoorAndLaser = (function() {
   }
 
   function backToWorld(spitMachineId = null, respawnDoor = null) {
-    window.RetroGames.stopAll(); window.FloorGamesA.stopAll(); window.FloorGamesB.stopAll(); window.OutdoorAndLaser.stopAll(); if (window.MicroscopeMiniGames) window.MicroscopeMiniGames.stopAll();
+    window.RetroGames.stopAll(); window.FloorGamesA.stopAll(); window.FloorGamesB.stopAll(); window.OutdoorAndLaser.stopAll(); if (window.MicroscopeMiniGames) window.MicroscopeMiniGames.stopAll(); if (window.LilysNpkMadness) window.LilysNpkMadness.stopAll();
     stageEl.innerHTML = ''; winBanner.classList.add('hidden'); modalEl.classList.remove('active');
 
     if (respawnDoor && currentRoom !== 'lobby' && currentRoom !== 'outside') {
