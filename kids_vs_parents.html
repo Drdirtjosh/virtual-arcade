@@ -1,0 +1,3621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HOME HAVOC — Cabinet Chaos &amp; Tidy Up!</title>
+
+  <!-- Google Fonts: Warm Storybook Display + Clean UI Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 UMD (Reliable in sandboxed iframes) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --ink: #2a2018;
+      --cream: #f5efe6;
+      --teal: #2b8686;
+      --coral: #e86854;
+      --amber: #f59e0b;
+      --sage: #2f9e66;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #f5efe6;
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+    }
+
+    .font-display {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #dbeafe 0%, #f5efe6 60%, #e7d7bf 100%);
+    }
+
+    /* Scope touch-action: none strictly to the 3D canvas and active mobile controls */
+    #three-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #viewmodel-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Scrollable Full-Screen Modal Overlays (Smooth mobile & desktop scroll, never clips top) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .modal-overlay.hidden {
+      display: none !important;
+    }
+
+    .modal-overlay * {
+      touch-action: pan-y;
+    }
+
+    .modal-overlay input[type="range"] {
+      touch-action: pan-x;
+    }
+
+    /* Cozy Stylized UI Cards */
+    .cozy-card {
+      background: linear-gradient(165deg, #fffdf7 0%, #f7ecd6 100%);
+      border: 3px solid var(--ink);
+      box-shadow: 0 14px 36px rgba(42, 32, 24, 0.25), 4px 5px 0px var(--ink);
+      border-radius: 22px;
+    }
+
+    .cozy-pill {
+      background: rgba(255, 250, 240, 0.94);
+      border: 2.5px solid var(--ink);
+      box-shadow: 2px 3px 0px rgba(42, 32, 24, 0.85);
+      border-radius: 16px;
+      backdrop-filter: blur(6px);
+    }
+
+    .btn-cozy {
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+
+    .btn-cozy:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 var(--ink);
+    }
+
+    .btn-cozy:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .btn-selected {
+      box-shadow: 0 2px 0 var(--ink), inset 0 0 0 2px rgba(255, 255, 255, 0.75);
+      transform: translateY(2px);
+    }
+
+    /* Crosshair & Radial Tip Meter */
+    #crosshair-wrap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    @keyframes healPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(47, 158, 102, 0.65); }
+      50% { box-shadow: 0 0 18px 5px rgba(47, 158, 102, 0.92); }
+    }
+    .healing-glow {
+      animation: healPulse 1.05s ease-in-out infinite;
+    }
+
+    @keyframes floatPop {
+      0% { transform: translate(-50%, -15%) scale(0.72); opacity: 0; }
+      18% { transform: translate(-50%, -48%) scale(1.07); opacity: 1; }
+      80% { transform: translate(-50%, -76%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -110%) scale(0.92); opacity: 0; }
+    }
+    .popup-toast {
+      position: absolute;
+      top: 37%;
+      left: 50%;
+      pointer-events: none;
+      z-index: 35;
+      animation: floatPop 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Multi-touch Virtual Joystick */
+    #touch-joy-base {
+      width: 122px;
+      height: 122px;
+      border-radius: 9999px;
+      background: rgba(255, 250, 240, 0.32);
+      border: 3px solid rgba(42, 32, 24, 0.7);
+      backdrop-filter: blur(4px);
+      position: relative;
+      touch-action: none;
+    }
+
+    #touch-joy-knob {
+      width: 50px;
+      height: 50px;
+      border-radius: 9999px;
+      background: rgba(255, 250, 240, 0.95);
+      border: 3px solid var(--ink);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.28);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    #touch-look-zone,
+    #touch-action-btn,
+    #touch-door-btn {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <!-- 3D Three.js Canvas -->
+    <canvas id="three-canvas"></canvas>
+
+    <!-- 2D First-Person Hands / Sleeves Viewmodel -->
+    <canvas id="viewmodel-canvas"></canvas>
+
+    <!-- Screen Flash Vignette -->
+    <div id="vignette-flash" class="absolute inset-0 pointer-events-none z-15 opacity-0 transition-opacity duration-200"></div>
+
+    <!-- Floating Popups Layer -->
+    <div id="popup-layer" class="absolute inset-0 pointer-events-none z-35 overflow-hidden"></div>
+
+    <!-- WebGL Fallback Notice (only shown if WebGL fails to initialize) -->
+    <div id="webgl-fallback" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 cozy-pill px-4 py-2 text-xs font-extrabold text-rose-700 bg-rose-50">
+      WebGL could not start on this browser. Please enable hardware acceleration to view the 3D scene.
+    </div>
+
+    <!-- Crosshair + Radial Tip Meter + Contextual Action Prompt -->
+    <div id="crosshair-wrap" class="hidden">
+      <svg width="58" height="58" viewBox="0 0 58 58" fill="none">
+        <circle id="tip-ring-bg" cx="29" cy="29" r="24" stroke="rgba(42,32,24,0.35)" stroke-width="5" class="hidden"/>
+        <circle id="tip-ring-fg" cx="29" cy="29" r="24" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"
+                stroke-dasharray="150.8" stroke-dashoffset="150.8" transform="rotate(-90 29 29)" class="hidden"/>
+        <circle cx="29" cy="29" r="4" fill="#fffaf0" stroke="#2a2018" stroke-width="2"/>
+      </svg>
+      <div id="action-prompt" class="hidden mt-1.5 px-3 py-1 rounded-full bg-[#2a2018]/90 text-[#fffaf0] text-xs font-extrabold tracking-wide whitespace-nowrap shadow-md">
+        [Click] Open Cabinet
+      </div>
+    </div>
+
+    <!-- ==================== IN-GAME HUD ==================== -->
+    <div id="hud-layer" class="hidden absolute inset-0 pointer-events-none z-20 p-3 sm:p-4 flex flex-col justify-between">
+      <!-- Top Bar -->
+      <div class="flex items-start justify-between gap-2">
+        <!-- Left: Main Health / Cleanliness Bar + Kid Status Chips -->
+        <div class="flex flex-col gap-2 w-full max-w-xs sm:max-w-sm">
+          <div id="main-bar-card" class="cozy-pill px-3.5 py-2.5">
+            <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+              <span class="flex items-center gap-1.5">
+                <span id="hud-bar-icon">🏠</span>
+                <span id="hud-bar-label">House Health</span>
+              </span>
+              <span class="flex items-center gap-2">
+                <span id="hud-heal-badge" class="hidden px-1.5 py-0.5 rounded-md bg-emerald-200 text-emerald-900 text-[10px] font-extrabold">+HEALING</span>
+                <span id="hud-bar-pct" class="font-display text-sm">100%</span>
+              </span>
+            </div>
+            <div class="w-full h-3.5 bg-stone-200 rounded-full border-2 border-[#2a2018] overflow-hidden p-0.5">
+              <div id="hud-bar-fill" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-150" style="width:100%"></div>
+            </div>
+            <div class="flex items-center justify-between mt-1.5 text-[11px] font-bold text-stone-600">
+              <span id="hud-mode-tag">Cabinet Chaos · Dad</span>
+              <span id="hud-objective-stat" class="font-extrabold text-[#2a2018]">⏱️ 2:00</span>
+            </div>
+          </div>
+
+          <!-- Kid Status Pills -->
+          <div id="kid-status-row" class="flex flex-wrap gap-1.5"></div>
+
+          <!-- Mode 2 Carried Item Pill -->
+          <div id="carried-pill" class="hidden cozy-pill px-3 py-1.5 bg-amber-100 flex items-center justify-between gap-2 text-xs font-extrabold">
+            <span>📦 Carrying: <span id="carried-item-name">Mug</span></span>
+            <span id="carried-hint" class="text-[10px] text-amber-900">Click to Drop / Hide</span>
+          </div>
+        </div>
+
+        <!-- Right: Rotating Mini-Radar + Settings Button -->
+        <div class="flex items-start gap-2">
+          <div class="cozy-pill p-1.5">
+            <canvas id="radar-canvas" width="96" height="96" class="rounded-full block w-20 h-20 sm:w-24 sm:h-24"></canvas>
+          </div>
+          <button id="btn-open-settings" class="pointer-events-auto cozy-pill w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center hover:bg-amber-50 active:scale-95 transition" title="Pause / Settings (ESC)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2018" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Center: Pointer Lock Prompt -->
+      <div id="pointer-lock-banner" class="hidden self-center pointer-events-auto cursor-pointer cozy-pill px-5 py-2.5 text-center shadow-lg hover:bg-amber-50 transition">
+        <div class="font-display font-bold text-sm sm:text-base">Click anywhere to lock mouse &amp; spin freely!</div>
+        <div class="text-[11px] font-bold text-stone-600">WASD Move + Mouse Spin simultaneously · Right-Click/R: Doors · ESC: Pause</div>
+      </div>
+
+      <!-- Center: Player Kid Timeout Banner -->
+      <div id="player-timeout-banner" class="hidden self-center cozy-card px-6 py-4 text-center bg-rose-50">
+        <div class="font-display font-bold text-2xl text-rose-700">🪑 YOU'RE IN TIMEOUT!</div>
+        <div class="text-sm font-extrabold text-stone-700 mt-1">
+          Respawning safely in <span id="player-timeout-sec" class="text-rose-600 text-lg">10</span>s...
+        </div>
+      </div>
+
+      <!-- Center: Player Kid 3s Respawn Invincibility Banner -->
+      <div id="player-invuln-banner" class="hidden self-center cozy-pill px-5 py-2 text-center bg-amber-200 border-amber-600 shadow-lg animate-pulse">
+        <div class="font-display font-bold text-base sm:text-lg text-amber-950">
+          🛡️ INVINCIBLE <span id="player-invuln-sec">3.0</span>s
+        </div>
+      </div>
+
+      <!-- Bottom Hint -->
+      <div class="hidden md:flex justify-center">
+        <div id="hud-bottom-hint" class="px-3.5 py-1.5 rounded-full bg-[#2a2018]/80 text-[#fffaf0] text-xs font-bold backdrop-blur-sm">
+          WASD Move · Mouse Spin · Shift Sprint · Left-Click / Space: Interact · Right-Click / R: Open/Close Doors
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MOBILE / MULTI-TOUCH OVERLAY ==================== -->
+    <div id="touch-controls" class="hidden absolute inset-0 z-25 pointer-events-none">
+      <!-- Left: 360 Virtual Thumbstick -->
+      <div class="absolute bottom-7 left-5 pointer-events-auto">
+        <div id="touch-joy-base">
+          <div id="touch-joy-knob"></div>
+        </div>
+      </div>
+
+      <!-- Right Half: Smooth Camera Spin Drag Pad -->
+      <div id="touch-look-zone" class="absolute top-24 right-0 bottom-40 left-1/2 pointer-events-auto"></div>
+
+      <!-- Right Action Buttons -->
+      <div class="absolute bottom-7 right-5 flex flex-col gap-3 pointer-events-auto">
+        <button id="touch-door-btn" class="btn-cozy w-16 h-16 rounded-full bg-amber-300 text-[#2a2018] font-display font-bold text-[11px] flex flex-col items-center justify-center leading-tight">
+          <span class="text-lg">🚪</span>
+          <span>DOOR</span>
+        </button>
+        <button id="touch-action-btn" class="btn-cozy w-20 h-20 rounded-full bg-teal-600 text-white font-display font-bold text-xs flex flex-col items-center justify-center leading-tight shadow-lg">
+          <span id="touch-action-icon" class="text-2xl">✋</span>
+          <span id="touch-action-label">ACTION</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== START SCREEN MODAL (Warm Sunlit Backdrop) ==================== -->
+    <div id="start-screen" class="modal-overlay z-40 p-3 sm:p-5 bg-[#f5efe6]/75 backdrop-blur-sm">
+      <div class="cozy-card w-full max-w-3xl p-4 sm:p-6 my-auto shrink-0">
+        <div class="text-center mb-4 sm:mb-5">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-100 border-2 border-[#2a2018] text-[11px] font-extrabold uppercase tracking-wider text-teal-900 mb-1.5">
+            🏡 3D First-Person Family Chaos
+          </div>
+          <h1 class="font-display font-bold text-3xl sm:text-5xl text-[#2a2018] tracking-tight">
+            HOME HAVOC
+          </h1>
+          <p class="text-xs sm:text-sm font-semibold text-stone-600 mt-1">
+            Smooth sliding movement, hinged cabinets, pull-out drawers, and smart parent AI!
+          </p>
+        </div>
+
+        <!-- STEP 1: CHOOSE GAME MODE -->
+        <div class="mb-4">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-stone-500 mb-2">1. Choose Game Mode</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button id="select-mode-1" class="btn-cozy btn-selected text-left p-3.5 rounded-2xl bg-amber-100">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display font-bold text-lg text-[#2a2018]">🥣 Mode 1: Cabinet Chaos</span>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-amber-300 border border-[#2a2018] shrink-0">Dad vs. Kids</span>
+              </div>
+              <p class="text-xs font-semibold text-stone-700 mt-1 leading-snug">
+                Counter items tip fast (1-2 taps) for small damage; cabinet items deal big damage! Dad catches falling items, <strong>closes open cabinets/drawers for +5% HP</strong>, and tags kids into Timeout.
+              </p>
+            </button>
+
+            <button id="select-mode-2" class="btn-cozy text-left p-3.5 rounded-2xl bg-[#fffaf0]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display font-bold text-lg text-[#2a2018]">🧹 Mode 2: Tidy Up!</span>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-rose-200 border border-[#2a2018] shrink-0">Mom vs. Kids</span>
+              </div>
+              <p class="text-xs font-semibold text-stone-700 mt-1 leading-snug">
+                Kids grab &amp; relocate 12 items anywhere—even <strong>hiding them inside closed cabinets &amp; drawers</strong>! Mom spots pulsing <strong>red rings</strong> and returns items to <strong>green home spots</strong>.
+              </p>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: ROLE & DIFFICULTY -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-stone-500 mb-2">2. Choose Your Role</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="select-role-parent" class="btn-cozy btn-selected p-3 rounded-2xl bg-teal-100 flex flex-col items-center text-center">
+                <span id="role-parent-emoji" class="text-3xl mb-1">👨🏻</span>
+                <span id="role-parent-name" class="font-display font-bold text-base">Play as Dad</span>
+                <span id="role-parent-sub" class="text-[11px] font-bold text-teal-900">Catch, Close &amp; Tag!</span>
+              </button>
+
+              <button id="select-role-kid" class="btn-cozy p-3 rounded-2xl bg-[#fffaf0] flex flex-col items-center text-center">
+                <span class="text-3xl mb-1">🧒</span>
+                <span class="font-display font-bold text-base">Play as Kid</span>
+                <span id="role-kid-sub" class="text-[11px] font-bold text-amber-800">Open &amp; Tip!</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-stone-500 mb-2">3. Choose Difficulty</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button id="diff-easy" class="btn-cozy p-2.5 rounded-xl bg-[#fffaf0] text-center">
+                <div class="font-display font-bold text-sm">Easy</div>
+                <div id="diff-easy-sub" class="text-[10px] font-bold text-emerald-700 mt-0.5">1 AI Kid</div>
+              </button>
+              <button id="diff-medium" class="btn-cozy btn-selected p-2.5 rounded-xl bg-amber-200 text-center">
+                <div class="font-display font-bold text-sm">Medium</div>
+                <div id="diff-medium-sub" class="text-[10px] font-bold text-amber-900 mt-0.5">2 AI Kids</div>
+              </button>
+              <button id="diff-hard" class="btn-cozy p-2.5 rounded-xl bg-[#fffaf0] text-center">
+                <div class="font-display font-bold text-sm">Hard</div>
+                <div id="diff-hard-sub" class="text-[10px] font-bold text-rose-700 mt-0.5">3 AI Kids</div>
+              </button>
+            </div>
+            <div id="setup-summary" class="mt-2.5 px-3 py-1.5 rounded-xl bg-stone-100 border border-[#2a2018]/20 text-[11px] font-bold text-stone-700 text-center">
+              You (Dad) vs. 2 AI Kids
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-start-game" class="btn-cozy w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-display font-bold text-xl tracking-wide flex items-center justify-center gap-2">
+          <span>▶ START HOME HAVOC!</span>
+        </button>
+
+        <div class="mt-4 pt-3 border-t border-[#2a2018]/15 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-stone-600">
+          <div>Desktop: WASD + Mouse Spin · Q/E Turn · Click/Space Interact</div>
+          <div>Mobile: Left Stick + Right Drag Spin + Action/Door Buttons</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SETTINGS / PAUSE MODAL ==================== -->
+    <div id="settings-modal" class="modal-overlay hidden z-50 p-4 bg-[#f5efe6]/70 backdrop-blur-sm">
+      <div class="cozy-card w-full max-w-sm p-5 sm:p-6 my-auto shrink-0">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display font-bold text-2xl">Paused &amp; Settings</h2>
+          <button id="btn-close-settings" class="w-8 h-8 rounded-full border-2 border-[#2a2018] bg-stone-100 font-bold hover:bg-stone-200">✕</button>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between text-xs font-extrabold mb-1">
+              <span>Mouse / Touch Spin Sensitivity</span>
+              <span id="sens-val">1.0x</span>
+            </div>
+            <input id="setting-sens" type="range" min="0.4" max="2.5" step="0.1" value="1.0" class="w-full accent-teal-600 cursor-pointer" />
+          </div>
+
+          <div class="flex items-center justify-between py-2 border-y border-[#2a2018]/15">
+            <span class="text-sm font-bold">Touch Controls</span>
+            <button id="setting-touch-btn" class="btn-cozy px-3 py-1 rounded-xl bg-amber-100 text-xs font-extrabold">
+              AUTO
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold">Sound Effects</span>
+            <button id="setting-sound-btn" class="btn-cozy px-3 py-1 rounded-xl bg-emerald-100 text-xs font-extrabold">
+              🔊 ON
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-col gap-2.5">
+          <button id="btn-resume" class="btn-cozy w-full py-2.5 rounded-xl bg-teal-600 text-white font-display font-bold text-base">
+            Resume Game
+          </button>
+          <button id="btn-back-menu" class="btn-cozy w-full py-2.5 rounded-xl bg-amber-200 text-[#2a2018] font-display font-bold text-base">
+            Switch Mode / Role
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== END-OF-ROUND MODAL ==================== -->
+    <div id="gameover-modal" class="modal-overlay hidden z-50 p-4 bg-[#f5efe6]/75 backdrop-blur-sm">
+      <div class="cozy-card w-full max-w-md p-5 sm:p-7 text-center my-auto shrink-0">
+        <div id="go-emoji" class="text-5xl mb-2">🏆</div>
+        <h2 id="go-title" class="font-display font-bold text-3xl text-[#2a2018]">Dad Saved the House!</h2>
+        <p id="go-subtitle" class="text-sm font-semibold text-stone-600 mt-1 mb-5">
+          You survived the 2-minute rush with the kitchen intact!
+        </p>
+
+        <div class="grid grid-cols-3 gap-2.5 mb-6">
+          <div class="rounded-xl border-2 border-[#2a2018] bg-emerald-50 p-2.5">
+            <div id="go-stat1-label" class="text-[10px] font-extrabold uppercase text-stone-500">Saved</div>
+            <div id="go-stat1-val" class="font-display font-bold text-2xl text-emerald-700">0</div>
+          </div>
+          <div class="rounded-xl border-2 border-[#2a2018] bg-amber-50 p-2.5">
+            <div id="go-stat2-label" class="text-[10px] font-extrabold uppercase text-stone-500">Timeouts</div>
+            <div id="go-stat2-val" class="font-display font-bold text-2xl text-amber-700">0</div>
+          </div>
+          <div class="rounded-xl border-2 border-[#2a2018] bg-rose-50 p-2.5">
+            <div id="go-stat3-label" class="text-[10px] font-extrabold uppercase text-stone-500">House Bar</div>
+            <div id="go-stat3-val" class="font-display font-bold text-2xl text-rose-700">100%</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button id="btn-play-again" class="btn-cozy flex-1 py-3 rounded-xl bg-teal-600 text-white font-display font-bold text-base">
+            Play Again
+          </button>
+          <button id="btn-switch-setup" class="btn-cozy flex-1 py-3 rounded-xl bg-amber-300 text-[#2a2018] font-display font-bold text-base">
+            Switch Mode / Role
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================================
+       HOME HAVOC — Self-Contained 3D First-Person Family Chaos (Three.js r128)
+       ============================================================================ */
+
+    // ============================================================================
+    // 1. SYNTHESIZED WEB AUDIO ENGINE (Zero External Sound URLs)
+    // ============================================================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.noiseBuf = null;
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          const sr = this.ctx.sampleRate;
+          this.noiseBuf = this.ctx.createBuffer(1, sr * 1.5, sr);
+          const d = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        } catch (e) {
+          console.warn('Web Audio unavailable:', e);
+        }
+      }
+
+      playDoorCreak(closing = false) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = closing ? 'triangle' : 'sawtooth';
+        osc.frequency.setValueAtTime(closing ? 240 : 170, now);
+        osc.frequency.exponentialRampToValueAtTime(closing ? 110 : 330, now + 0.16);
+        const f = this.ctx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.value = 620;
+        g.gain.setValueAtTime(closing ? 0.13 : 0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(f); f.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.22);
+      }
+
+      playDrawerSlide(closing = false) {
+        if (!this.ctx || this.muted || !this.noiseBuf) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const f = this.ctx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.setValueAtTime(closing ? 700 : 420, now);
+        f.frequency.linearRampToValueAtTime(closing ? 360 : 750, now + 0.18);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.1, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        src.connect(f); f.connect(g); g.connect(this.ctx.destination);
+        src.start(now); src.stop(now + 0.22);
+      }
+
+      playHealSparkle() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          const t = now + i * 0.055;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.12, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(t); osc.stop(t + 0.24);
+        });
+      }
+
+      playWobbleTick(ratio = 0.5) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        const f = 310 + ratio * 480;
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.25, now + 0.06);
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.09);
+      }
+
+      playFallWhistle() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(900, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 1.1);
+        g.gain.setValueAtTime(0.11, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 1.2);
+      }
+
+      playCatchChime() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          const t = now + i * 0.05;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.13, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(t); osc.stop(t + 0.26);
+        });
+      }
+
+      playCrash() {
+        if (!this.ctx || this.muted || !this.noiseBuf) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const f = this.ctx.createBiquadFilter();
+        f.type = 'highpass';
+        f.frequency.value = 1150;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.24, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        src.connect(f); f.connect(g); g.connect(this.ctx.destination);
+        src.start(now); src.stop(now + 0.42);
+
+        const osc = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.18);
+        og.gain.setValueAtTime(0.24, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(og); og.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.22);
+      }
+
+      playPickupDrop(isPickup = true) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isPickup ? 280 : 420, now);
+        osc.frequency.exponentialRampToValueAtTime(isPickup ? 560 : 210, now + 0.1);
+        g.gain.setValueAtTime(0.13, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.13);
+      }
+
+      playTimeoutTag() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [540, 410, 290].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          const t = now + i * 0.085;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.14, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(t); osc.stop(t + 0.14);
+        });
+      }
+
+      playRespawnPop() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(840, now + 0.14);
+        g.gain.setValueAtTime(0.15, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.18);
+      }
+
+      playVictory(won = true) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const notes = won ? [392, 523.25, 659.25, 783.99, 1046.5] : [392, 349.23, 311.13, 261.63];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          const t = now + i * 0.1;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.14, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(t); osc.stop(t + 0.38);
+        });
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    // ============================================================================
+    // 2. PROCEDURAL COZY HOME CANVAS TEXTURES
+    // ============================================================================
+    const Tex = {};
+
+    function mkCanvas(w, h) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      return c;
+    }
+
+    function buildOakFloorTex() {
+      const c = mkCanvas(512, 512);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#c8925a';
+      ctx.fillRect(0, 0, 512, 512);
+
+      const plankH = 64;
+      const shades = ['#d39f68', '#c38c54', '#cc965e', '#ba824b'];
+      for (let r = 0; r < 8; r++) {
+        const y = r * plankH;
+        const ox = (r % 2) * 128;
+        for (let col = -1; col < 3; col++) {
+          const x = col * 256 + ox;
+          ctx.fillStyle = shades[(r + col + 4) % shades.length];
+          ctx.fillRect(x, y, 256, plankH);
+
+          ctx.strokeStyle = 'rgba(105, 62, 26, 0.16)';
+          ctx.lineWidth = 2;
+          for (let g = 0; g < 6; g++) {
+            const gy = y + 8 + g * 9.5;
+            ctx.beginPath();
+            ctx.moveTo(x, gy);
+            ctx.bezierCurveTo(x + 85, gy + 2.5, x + 170, gy - 2.5, x + 256, gy);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(72, 42, 18, 0.28)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, 256, plankH);
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(6, 5);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function buildQuartzTex() {
+      const c = mkCanvas(256, 256);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f6f2ea';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(175, 168, 155, 0.28)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 12; i++) {
+        ctx.beginPath();
+        const sy = Math.random() * 256;
+        ctx.moveTo(0, sy);
+        ctx.bezierCurveTo(90, sy + (Math.random() - 0.5) * 40, 170, sy + (Math.random() - 0.5) * 40, 256, sy + (Math.random() - 0.5) * 20);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 90; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(140,132,120,0.22)' : 'rgba(255,255,255,0.6)';
+        ctx.beginPath();
+        ctx.arc(Math.random() * 256, Math.random() * 256, 1.5 + Math.random() * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(3, 1);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function buildSubwayTileTex() {
+      const c = mkCanvas(256, 256);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ddd6c8';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let r = 0; r < 8; r++) {
+        const ox = (r % 2) * 32;
+        for (let col = -1; col < 5; col++) {
+          ctx.fillStyle = (r + col) % 3 === 0 ? '#fffdf9' : '#f8f4ec';
+          ctx.fillRect(col * 64 + ox + 2, r * 32 + 2, 60, 28);
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(5, 2);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function buildShakerTex(colorHex, isDrawer = false) {
+      const c = mkCanvas(256, 256);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = colorHex;
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = 'rgba(25, 36, 36, 0.45)';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 248, 248);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+      ctx.fillRect(26, 26, 204, 204);
+      ctx.strokeStyle = 'rgba(20, 32, 32, 0.32)';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(26, 26, 204, 204);
+
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#2a2018';
+      ctx.lineWidth = 4;
+      if (isDrawer) {
+        ctx.beginPath();
+        ctx.roundRect(84, 114, 88, 26, 12);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(212, 138, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function buildRugTex(bg, stripe) {
+      const c = mkCanvas(256, 256);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = stripe;
+      for (let y = 18; y < 256; y += 34) {
+        ctx.fillRect(14, y, 228, 11);
+      }
+      ctx.strokeStyle = '#3b2c22';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, 244, 244);
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function buildWindowTex() {
+      const c = mkCanvas(256, 256);
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, '#6bb5e8');
+      g.addColorStop(0.65, '#c7e9f7');
+      g.addColorStop(1, '#9cd479');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.beginPath();
+      ctx.arc(72, 74, 28, 0, Math.PI * 2);
+      ctx.arc(105, 70, 22, 0, Math.PI * 2);
+      ctx.arc(186, 94, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#4e9c4a';
+      ctx.beginPath();
+      ctx.arc(46, 215, 48, 0, Math.PI * 2);
+      ctx.arc(208, 220, 56, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#fffaf0';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(7, 7, 242, 242);
+      ctx.beginPath();
+      ctx.moveTo(128, 0); ctx.lineTo(128, 256);
+      ctx.moveTo(0, 128); ctx.lineTo(256, 128);
+      ctx.stroke();
+
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function buildArtTex(variant = 0) {
+      const c = mkCanvas(256, 192);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fffaf0';
+      ctx.fillRect(0, 0, 256, 192);
+      if (variant === 0) {
+        const g = ctx.createLinearGradient(0, 0, 0, 192);
+        g.addColorStop(0, '#fed7aa');
+        g.addColorStop(1, '#fdba74');
+        ctx.fillStyle = g;
+        ctx.fillRect(16, 16, 224, 160);
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(180, 62, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4d7c0f';
+        ctx.beginPath(); ctx.arc(70, 185, 85, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#365314';
+        ctx.beginPath(); ctx.arc(195, 190, 90, Math.PI, 0); ctx.fill();
+      } else {
+        ctx.fillStyle = '#ecfdf5';
+        ctx.fillRect(16, 16, 224, 160);
+        ctx.strokeStyle = '#047857';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(128, 162); ctx.quadraticCurveTo(122, 95, 128, 34); ctx.stroke();
+        ctx.fillStyle = '#10b981';
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath(); ctx.ellipse(98, 130 - i * 26, 22, 10, -0.45, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(158, 122 - i * 26, 22, 10, 0.45, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.strokeStyle = '#6b4423';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(7, 7, 242, 178);
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function buildTimeoutSignTex() {
+      const c = mkCanvas(256, 128);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#2a2018';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 240, 112, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = 'bold 34px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('TIMEOUT', 128, 56);
+      ctx.fillStyle = '#2a2018';
+      ctx.font = 'bold 26px Fredoka, sans-serif';
+      ctx.fillText('CORNER', 128, 94);
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function initTextures() {
+      Tex.oak = buildOakFloorTex();
+      Tex.quartz = buildQuartzTex();
+      Tex.tile = buildSubwayTileTex();
+      Tex.cabTeal = buildShakerTex('#388d8d', false);
+      Tex.cabCream = buildShakerTex('#ebe0ca', false);
+      Tex.drawerTeal = buildShakerTex('#338080', true);
+      Tex.rugLiving = buildRugTex('#e2846b', '#f8e6c1');
+      Tex.rugTimeout = buildRugTex('#f59e0b', '#fef3c7');
+      Tex.window = buildWindowTex();
+      Tex.art0 = buildArtTex(0);
+      Tex.art1 = buildArtTex(1);
+      Tex.timeoutSign = buildTimeoutSignTex();
+    }
+
+    // ============================================================================
+    // 3. GLOBAL STATE & CONFIGURATION
+    // ============================================================================
+    const ROOM_HALF_X = 11.5;
+    const ROOM_HALF_Z = 9.5;
+    const TIMEOUT_POS = new THREE.Vector3(9.4, 0, 7.2);
+    const TIMEOUT_DURATION = 10.0;
+    const FALL_DURATION = 1.65;
+
+    const Setup = {
+      mode: 1,
+      role: 'PARENT',
+      diff: 'MEDIUM'
+    };
+
+    const State = {
+      phase: 'MENU',
+      webglOk: false,
+      sens: 1.0,
+      touchMode: 'AUTO',
+      pointerLocked: false,
+
+      houseBar: 100,
+      roundTimer: 120,
+      isHealing: false,
+      stats: { saved: 0, crashed: 0, timeouts: 0, tidied: 0, closedHeals: 0 },
+
+      player: {
+        pos: new THREE.Vector3(0, 1.8, 2),
+        vel: new THREE.Vector3(0, 0, 0),
+        yaw: 0,
+        pitch: 0,
+        eyeHeight: 1.82,
+        bobPhase: 0,
+        handAnim: 0,
+        timeoutTimer: 0,
+        invulnTimer: 0,
+        carriedItem: null,
+        targetFocus: null
+      },
+
+      keys: {},
+      mouseDragLook: false,
+      lastMouseX: 0,
+      lastMouseY: 0,
+      touchMove: { x: 0, y: 0 },
+
+      colliders: [],
+      openSpawnPts: [],
+      storages: [],
+      chaosItems: [],
+      tidyItems: [],
+      aiAgents: [],
+      particles: [],
+      kidRoster: []
+    };
+
+    // ============================================================================
+    // 4. THREE.JS SCENE, SOFT SHADOWS & COZY MODERN HOME BUILDER
+    // ============================================================================
+    let scene, camera, renderer;
+    let vmCanvas, vmCtx, radarCanvas, radarCtx;
+    let dynamicGroup;
+    let greenHomeBeacon = null;
+
+    function initThree() {
+      vmCanvas = document.getElementById('viewmodel-canvas');
+      vmCtx = vmCanvas.getContext('2d');
+      radarCanvas = document.getElementById('radar-canvas');
+      radarCtx = radarCanvas.getContext('2d');
+
+      try {
+        if (typeof THREE === 'undefined') {
+          throw new Error('Three.js failed to load');
+        }
+        const canvas = document.getElementById('three-canvas');
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0xf5efe6, 1);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xdbeafe);
+
+        camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 80);
+        camera.rotation.order = 'YXZ';
+
+        const hemi = new THREE.HemisphereLight(0xfff7e6, 0xc9a784, 0.85);
+        scene.add(hemi);
+
+        const sun = new THREE.DirectionalLight(0xffe6ba, 1.05);
+        sun.position.set(11, 16, 7);
+        sun.castShadow = true;
+        sun.shadow.mapSize.width = 1024;
+        sun.shadow.mapSize.height = 1024;
+        sun.shadow.camera.near = 2;
+        sun.shadow.camera.far = 40;
+        sun.shadow.camera.left = -15;
+        sun.shadow.camera.right = 15;
+        sun.shadow.camera.top = 15;
+        sun.shadow.camera.bottom = -15;
+        sun.shadow.bias = -0.0008;
+        scene.add(sun);
+
+        const islandLight = new THREE.PointLight(0xffdfaa, 0.65, 18);
+        islandLight.position.set(-2.0, 3.6, -3.5);
+        scene.add(islandLight);
+
+        initTextures();
+        buildHomeStructure();
+        buildGreenHomeBeacon();
+        precomputeOpenSpawnPoints();
+
+        dynamicGroup = new THREE.Group();
+        scene.add(dynamicGroup);
+
+        State.webglOk = true;
+        handleResize();
+      } catch (err) {
+        console.error('WebGL initialization failed:', err);
+        State.webglOk = false;
+        document.getElementById('webgl-fallback').classList.remove('hidden');
+      }
+    }
+
+    function addSolidFurniture(x, y, z, w, h, d, mat, registerCollider = true, radarColor = '#b89470') {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      if (registerCollider) {
+        State.colliders.push({ x, z, hw: w / 2, hd: d / 2, w, d, color: radarColor });
+      }
+      return mesh;
+    }
+
+    function addPottedPlant(x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.24, 0.55, 12),
+        new THREE.MeshStandardMaterial({ color: 0xc26546, roughness: 0.7 })
+      );
+      pot.position.y = 0.275;
+      pot.castShadow = true;
+      g.add(pot);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b8c52, roughness: 0.6 });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), leafMat);
+        leaf.scale.set(1.2, 0.6, 0.7);
+        leaf.position.set(Math.cos(a) * 0.24, 0.72 + (i % 2) * 0.16, Math.sin(a) * 0.24);
+        leaf.rotation.y = a;
+        leaf.castShadow = true;
+        g.add(leaf);
+      }
+      scene.add(g);
+    }
+
+    function buildHomeStructure() {
+      State.colliders = [];
+      State.storages = [];
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(ROOM_HALF_X * 2, ROOM_HALF_Z * 2),
+        new THREE.MeshStandardMaterial({ map: Tex.oak, roughness: 0.72, metalness: 0.04 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const ceil = new THREE.Mesh(
+        new THREE.PlaneGeometry(ROOM_HALF_X * 2, ROOM_HALF_Z * 2),
+        new THREE.MeshStandardMaterial({ color: 0xfdf8ee, roughness: 0.9 })
+      );
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.y = 4.9;
+      scene.add(ceil);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf8eed8, roughness: 0.88 });
+      const wallH = 4.9;
+      addSolidFurniture(0, wallH / 2, -ROOM_HALF_Z - 0.25, ROOM_HALF_X * 2 + 1, wallH, 0.5, wallMat, false);
+      addSolidFurniture(0, wallH / 2, ROOM_HALF_Z + 0.25, ROOM_HALF_X * 2 + 1, wallH, 0.5, wallMat, false);
+      addSolidFurniture(-ROOM_HALF_X - 0.25, wallH / 2, 0, 0.5, wallH, ROOM_HALF_Z * 2 + 1, wallMat, false);
+      addSolidFurniture(ROOM_HALF_X + 0.25, wallH / 2, 0, 0.5, wallH, ROOM_HALF_Z * 2 + 1, wallMat, false);
+
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.6 });
+      addSolidFurniture(0, 0.12, -ROOM_HALF_Z + 0.03, ROOM_HALF_X * 2, 0.24, 0.06, trimMat, false);
+      addSolidFurniture(0, 0.12, ROOM_HALF_Z - 0.03, ROOM_HALF_X * 2, 0.24, 0.06, trimMat, false);
+
+      const backsplash = new THREE.Mesh(
+        new THREE.PlaneGeometry(16, 2.5),
+        new THREE.MeshStandardMaterial({ map: Tex.tile, roughness: 0.45 })
+      );
+      backsplash.position.set(-2.5, 2.35, -ROOM_HALF_Z + 0.04);
+      backsplash.receiveShadow = true;
+      scene.add(backsplash);
+
+      const winMat = new THREE.MeshBasicMaterial({ map: Tex.window });
+      const win1 = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.6), winMat);
+      win1.position.set(ROOM_HALF_X - 0.04, 2.7, -2.5);
+      win1.rotation.y = -Math.PI / 2;
+      scene.add(win1);
+
+      const win2 = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.6), winMat);
+      win2.position.set(-ROOM_HALF_X + 0.04, 2.7, 3.0);
+      win2.rotation.y = Math.PI / 2;
+      scene.add(win2);
+
+      const art1 = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.8), new THREE.MeshStandardMaterial({ map: Tex.art0, roughness: 0.6 }));
+      art1.position.set(-2.5, 2.6, ROOM_HALF_Z - 0.04);
+      art1.rotation.y = Math.PI;
+      scene.add(art1);
+
+      const art2 = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.65), new THREE.MeshStandardMaterial({ map: Tex.art1, roughness: 0.6 }));
+      art2.position.set(6.5, 2.6, -ROOM_HALF_Z + 0.04);
+      scene.add(art2);
+
+      const cordMat = new THREE.MeshStandardMaterial({ color: 0x2a2018 });
+      const shadeMat = new THREE.MeshStandardMaterial({ color: 0xfff3d1, emissive: 0xffd27d, emissiveIntensity: 0.75, roughness: 0.3 });
+      [-3.5, -0.5].forEach(lx => {
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 8), cordMat);
+        cord.position.set(lx, 4.25, -3.5);
+        scene.add(cord);
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.34, 16, 1, true), shadeMat);
+        shade.position.set(lx, 3.55, -3.5);
+        scene.add(shade);
+      });
+
+      // Solid Kitchen Counters (1:1 exact footprints)
+      const baseTeal = new THREE.MeshStandardMaterial({ color: 0x358686, roughness: 0.65 });
+      const quartzMat = new THREE.MeshStandardMaterial({ map: Tex.quartz, roughness: 0.35, metalness: 0.05 });
+      const cabBodyMat = new THREE.MeshStandardMaterial({ color: 0x2c6e6e, roughness: 0.7 });
+
+      addSolidFurniture(-2.5, 0.52, -8.65, 14.4, 1.04, 1.5, baseTeal, true, '#388d8d');
+      addSolidFurniture(-2.5, 1.09, -8.62, 14.5, 0.1, 1.56, quartzMat, false);
+
+      addSolidFurniture(-2.0, 0.52, -3.5, 5.2, 1.04, 1.9, baseTeal, true, '#388d8d');
+      addSolidFurniture(-2.0, 1.09, -3.5, 5.36, 0.1, 2.02, quartzMat, false);
+
+      addSolidFurniture(-10.65, 0.52, -4.5, 1.5, 1.04, 6.2, baseTeal, true, '#388d8d');
+      addSolidFurniture(-10.62, 1.09, -4.5, 1.56, 0.1, 6.3, quartzMat, false);
+
+      // 6 Interactive Hinged Wall Cabinets (Never block movement)
+      const cabSpecs = [
+        { id: 'cab1', name: 'Left Teal Cabinet',  x: -7.4,  y: 2.35, z: -8.95, rotY: 0,           tex: Tex.cabTeal },
+        { id: 'cab2', name: 'Cream Cupboard',     x: -4.1,  y: 2.35, z: -8.95, rotY: 0,           tex: Tex.cabCream },
+        { id: 'cab3', name: 'Center Teal Cabinet',x: -0.8,  y: 2.35, z: -8.95, rotY: 0,           tex: Tex.cabTeal },
+        { id: 'cab4', name: 'Right Cupboard',     x: 2.5,   y: 2.35, z: -8.95, rotY: 0,           tex: Tex.cabCream },
+        { id: 'cab5', name: 'West Upper Cabinet', x: -10.95,y: 2.35, z: -5.8,  rotY: Math.PI / 2, tex: Tex.cabTeal },
+        { id: 'cab6', name: 'Side Cupboard',      x: -10.95,y: 2.35, z: -3.0,  rotY: Math.PI / 2, tex: Tex.cabCream }
+      ];
+
+      cabSpecs.forEach(sp => {
+        const group = new THREE.Group();
+        group.position.set(sp.x, sp.y, sp.z);
+        group.rotation.y = sp.rotY;
+
+        const w = 2.05, h = 1.42, d = 0.96;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), cabBodyMat);
+        back.position.z = -d / 2;
+        group.add(back);
+
+        const bot = new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, d), cabBodyMat);
+        bot.position.y = -h / 2;
+        group.add(bot);
+
+        const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, d), cabBodyMat);
+        top.position.y = h / 2;
+        group.add(top);
+
+        const sL = new THREE.Mesh(new THREE.BoxGeometry(0.09, h, d), cabBodyMat);
+        sL.position.x = -w / 2;
+        group.add(sL);
+
+        const sR = new THREE.Mesh(new THREE.BoxGeometry(0.09, h, d), cabBodyMat);
+        sR.position.x = w / 2;
+        group.add(sR);
+
+        const pivot = new THREE.Group();
+        pivot.position.set(-w / 2 + 0.05, 0, d / 2);
+        const door = new THREE.Mesh(
+          new THREE.BoxGeometry(w - 0.1, h - 0.06, 0.08),
+          new THREE.MeshStandardMaterial({ map: sp.tex, roughness: 0.55 })
+        );
+        door.position.x = (w - 0.1) / 2;
+        door.castShadow = true;
+        pivot.add(door);
+        group.add(pivot);
+        scene.add(group);
+
+        const frontDir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), sp.rotY);
+        const worldPos = new THREE.Vector3(sp.x, sp.y, sp.z);
+        const standPos = worldPos.clone().addScaledVector(frontDir, 1.85);
+        standPos.y = 0;
+        const insidePos = worldPos.clone();
+        insidePos.y -= 0.62;
+
+        State.storages.push({
+          id: sp.id,
+          kind: 'CABINET',
+          name: sp.name,
+          pivot,
+          worldPos,
+          insidePos,
+          frontDir,
+          standPos,
+          isOpen: false,
+          openedByKid: false,
+          openVal: 0,
+          stashedItems: []
+        });
+      });
+
+      // 4 Interactive Pull-Out Kitchen Drawers (Never block movement)
+      const drawerSpecs = [
+        { id: 'drw1', name: 'Left Kitchen Drawer',  x: -5.8, y: 0.72, z: -7.88, rotY: 0 },
+        { id: 'drw2', name: 'Right Kitchen Drawer', x: 0.8,  y: 0.72, z: -7.88, rotY: 0 },
+        { id: 'drw3', name: 'Island Left Drawer',   x: -3.2, y: 0.72, z: -2.53, rotY: 0 },
+        { id: 'drw4', name: 'Island Right Drawer',  x: -0.8, y: 0.72, z: -2.53, rotY: 0 }
+      ];
+
+      const drawerBoxMat = new THREE.MeshStandardMaterial({ color: 0xd9b382, roughness: 0.75 });
+      const drawerFrontMat = new THREE.MeshStandardMaterial({ map: Tex.drawerTeal, roughness: 0.55 });
+
+      drawerSpecs.forEach(sp => {
+        const holder = new THREE.Group();
+        holder.position.set(sp.x, sp.y, sp.z);
+        holder.rotation.y = sp.rotY;
+
+        const slideGroup = new THREE.Group();
+        const dw = 1.65, dh = 0.42, dd = 0.85;
+
+        const frontFace = new THREE.Mesh(new THREE.BoxGeometry(dw, dh, 0.08), drawerFrontMat);
+        frontFace.castShadow = true;
+        slideGroup.add(frontFace);
+
+        const bottom = new THREE.Mesh(new THREE.BoxGeometry(dw - 0.1, 0.06, dd), drawerBoxMat);
+        bottom.position.set(0, -dh / 2 + 0.04, -dd / 2);
+        slideGroup.add(bottom);
+
+        const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.06, dh - 0.08, dd), drawerBoxMat);
+        leftW.position.set(-dw / 2 + 0.08, 0, -dd / 2);
+        slideGroup.add(leftW);
+
+        const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.06, dh - 0.08, dd), drawerBoxMat);
+        rightW.position.set(dw / 2 - 0.08, 0, -dd / 2);
+        slideGroup.add(rightW);
+
+        holder.add(slideGroup);
+        scene.add(holder);
+
+        const frontDir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), sp.rotY);
+        const worldPos = new THREE.Vector3(sp.x, sp.y, sp.z);
+        const standPos = worldPos.clone().addScaledVector(frontDir, 1.35);
+        standPos.y = 0;
+        const insidePos = worldPos.clone().addScaledVector(frontDir, 0.35);
+        insidePos.y -= 0.1;
+
+        State.storages.push({
+          id: sp.id,
+          kind: 'DRAWER',
+          name: sp.name,
+          slideGroup,
+          worldPos,
+          insidePos,
+          frontDir,
+          standPos,
+          isOpen: false,
+          openedByKid: false,
+          openVal: 0,
+          stashedItems: []
+        });
+      });
+
+      // Living Room Furniture (Exact 1:1 Footprints)
+      const livingRug = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.2, 5.0),
+        new THREE.MeshStandardMaterial({ map: Tex.rugLiving, roughness: 0.92 })
+      );
+      livingRug.rotation.x = -Math.PI / 2;
+      livingRug.position.set(-2.5, 0.015, 4.4);
+      livingRug.receiveShadow = true;
+      scene.add(livingRug);
+
+      const sofaMat = new THREE.MeshStandardMaterial({ color: 0xe6987c, roughness: 0.82 });
+      addSolidFurniture(-2.5, 0.44, 7.6, 5.2, 0.88, 1.7, sofaMat, true, '#e6987c');
+      addSolidFurniture(-2.5, 1.05, 8.25, 5.2, 0.78, 0.42, sofaMat, false);
+
+      const oakDark = new THREE.MeshStandardMaterial({ color: 0x8a5630, roughness: 0.62 });
+      addSolidFurniture(-2.5, 0.4, 4.4, 2.8, 0.8, 1.4, oakDark, true, '#8a5630');
+      addSolidFurniture(10.65, 1.5, -2.5, 1.3, 3.0, 4.2, oakDark, true, '#8a5630');
+
+      const binMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.55 });
+      addSolidFurniture(-9.4, 0.44, 7.2, 2.1, 0.88, 1.4, binMat, true, '#f59e0b');
+
+      addPottedPlant(10.4, -8.4);
+      addPottedPlant(-10.4, 8.4);
+
+      // Timeout Corner (Non-blocking rug + stool)
+      const toRug = new THREE.Mesh(
+        new THREE.CircleGeometry(2.0, 24),
+        new THREE.MeshStandardMaterial({ map: Tex.rugTimeout, roughness: 0.9 })
+      );
+      toRug.rotation.x = -Math.PI / 2;
+      toRug.position.set(TIMEOUT_POS.x, 0.02, TIMEOUT_POS.z);
+      toRug.receiveShadow = true;
+      scene.add(toRug);
+
+      const stoolTop = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 16), oakDark);
+      stoolTop.position.set(TIMEOUT_POS.x, 0.6, TIMEOUT_POS.z);
+      stoolTop.castShadow = true;
+      scene.add(stoolTop);
+      const stoolLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.6, 12), oakDark);
+      stoolLeg.position.set(TIMEOUT_POS.x, 0.3, TIMEOUT_POS.z);
+      scene.add(stoolLeg);
+
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.4, 1.2),
+        new THREE.MeshBasicMaterial({ map: Tex.timeoutSign })
+      );
+      sign.position.set(TIMEOUT_POS.x, 2.4, ROOM_HALF_Z - 0.05);
+      sign.rotation.y = Math.PI;
+      scene.add(sign);
+    }
+
+    function buildGreenHomeBeacon() {
+      const g = new THREE.Group();
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.36, 0.58, 28),
+        new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthTest: false })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.renderOrder = 999;
+      g.add(ring);
+
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.36, 1.4, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.34, depthTest: false })
+      );
+      beam.position.y = 0.7;
+      beam.renderOrder = 998;
+      g.add(beam);
+
+      g.visible = false;
+      g.userData = { ring, beam };
+      scene.add(g);
+      greenHomeBeacon = g;
+    }
+
+    // ============================================================================
+    // 5. STRICT AXIS-SEPARATED SLIDING COLLISION & RANDOM OPEN RESPAWN POINTS
+    // ============================================================================
+    function isPointClearOfFurniture(x, z, radius = 0.52) {
+      if (Math.abs(x) > ROOM_HALF_X - radius - 0.1 || Math.abs(z) > ROOM_HALF_Z - radius - 0.1) {
+        return false;
+      }
+      for (let i = 0; i < State.colliders.length; i++) {
+        const c = State.colliders[i];
+        if (Math.abs(x - c.x) < c.hw + radius && Math.abs(z - c.z) < c.hd + radius) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function moveWithCleanSliding(pos, dx, dz, radius = 0.5) {
+      const limX = ROOM_HALF_X - radius - 0.12;
+      const limZ = ROOM_HALF_Z - radius - 0.12;
+
+      let nextX = Math.max(-limX, Math.min(limX, pos.x + dx));
+      for (let i = 0; i < State.colliders.length; i++) {
+        const c = State.colliders[i];
+        if (Math.abs(pos.z - c.z) < c.hd + radius - 0.02) {
+          const minX = c.x - c.hw - radius;
+          const maxX = c.x + c.hw + radius;
+          if (nextX > minX && nextX < maxX) {
+            if (dx > 0) nextX = minX;
+            else if (dx < 0) nextX = maxX;
+            else nextX = Math.abs(pos.x - minX) < Math.abs(pos.x - maxX) ? minX : maxX;
+          }
+        }
+      }
+      pos.x = nextX;
+
+      let nextZ = Math.max(-limZ, Math.min(limZ, pos.z + dz));
+      for (let i = 0; i < State.colliders.length; i++) {
+        const c = State.colliders[i];
+        if (Math.abs(pos.x - c.x) < c.hw + radius - 0.02) {
+          const minZ = c.z - c.hd - radius;
+          const maxZ = c.z + c.hd + radius;
+          if (nextZ > minZ && nextZ < maxZ) {
+            if (dz > 0) nextZ = minZ;
+            else if (dz < 0) nextZ = maxZ;
+            else nextZ = Math.abs(pos.z - minZ) < Math.abs(pos.z - maxZ) ? minZ : maxZ;
+          }
+        }
+      }
+      pos.z = nextZ;
+    }
+
+    function precomputeOpenSpawnPoints() {
+      State.openSpawnPts = [];
+      for (let x = -9.5; x <= 9.5; x += 2.2) {
+        for (let z = -6.5; z <= 7.0; z += 2.2) {
+          if (Math.hypot(x - TIMEOUT_POS.x, z - TIMEOUT_POS.z) < 3.5) continue;
+          if (isPointClearOfFurniture(x, z, 0.85)) {
+            State.openSpawnPts.push(new THREE.Vector3(x, 0, z));
+          }
+        }
+      }
+    }
+
+    function pickRandomSafeRespawn(parentPos) {
+      const far = State.openSpawnPts.filter(pt => Math.hypot(pt.x - parentPos.x, pt.z - parentPos.z) >= 7.0);
+      if (far.length > 0) {
+        return far[Math.floor(Math.random() * far.length)].clone();
+      }
+      const sorted = [...State.openSpawnPts].sort(
+        (a, b) => Math.hypot(b.x - parentPos.x, b.z - parentPos.z) - Math.hypot(a.x - parentPos.x, a.z - parentPos.z)
+      );
+      const topN = sorted.slice(0, Math.min(5, sorted.length));
+      return (topN[Math.floor(Math.random() * topN.length)] || new THREE.Vector3(-6, 0, 1)).clone();
+    }
+
+    // ============================================================================
+    // 6. STYLIZED 3D CHARACTER MODELS & DETAILED 3D HOUSEHOLD ITEMS
+    // ============================================================================
+    function createCharacter3D(role, shirtColor, hairColor, labelName) {
+      const root = new THREE.Group();
+      const isParent = role === 'DAD' || role === 'MOM';
+      const s = isParent ? 1.0 : 0.68;
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf7cfa9, roughness: 0.7 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.65 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: isParent ? 0x334155 : 0x2563eb, roughness: 0.75 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.7 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x221a15, roughness: 0.5 });
+
+      const bodyGroup = new THREE.Group();
+      bodyGroup.scale.setScalar(s);
+      root.add(bodyGroup);
+
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.7, 10), pantsMat);
+      legL.position.set(-0.16, 0.35, 0);
+      legL.castShadow = true;
+      bodyGroup.add(legL);
+
+      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.7, 10), pantsMat);
+      legR.position.set(0.16, 0.35, 0);
+      legR.castShadow = true;
+      bodyGroup.add(legR);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.31, 0.76, 12), shirtMat);
+      torso.position.y = 1.04;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const armPivotL = new THREE.Group();
+      armPivotL.position.set(-0.37, 1.32, 0);
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.58, 10), shirtMat);
+      armL.position.y = -0.26;
+      armL.castShadow = true;
+      armPivotL.add(armL);
+      bodyGroup.add(armPivotL);
+
+      const armPivotR = new THREE.Group();
+      armPivotR.position.set(0.37, 1.32, 0);
+      const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.58, 10), shirtMat);
+      armR.position.y = -0.26;
+      armR.castShadow = true;
+      armPivotR.add(armR);
+      bodyGroup.add(armPivotR);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), skinMat);
+      head.position.y = 1.66;
+      head.castShadow = true;
+      bodyGroup.add(head);
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.285, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+      hair.position.y = 1.69;
+      bodyGroup.add(hair);
+
+      if (role === 'MOM') {
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), hairMat);
+        bun.position.set(0, 1.98, -0.1);
+        bodyGroup.add(bun);
+      }
+
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), darkMat);
+      eyeL.position.set(-0.09, 1.68, 0.24);
+      bodyGroup.add(eyeL);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), darkMat);
+      eyeR.position.set(0.09, 1.68, 0.24);
+      bodyGroup.add(eyeR);
+
+      const badgeCanvas = mkCanvas(192, 48);
+      const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+      const badgeSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex, transparent: true }));
+      badgeSprite.scale.set(1.25, 0.32, 1);
+      badgeSprite.position.y = isParent ? 2.25 : 1.72;
+      root.add(badgeSprite);
+
+      const updateBadge = (text, bgHex = '#fffaf0', textHex = '#2a2018') => {
+        const ctx = badgeCanvas.getContext('2d');
+        ctx.clearRect(0, 0, 192, 48);
+        ctx.fillStyle = bgHex;
+        ctx.strokeStyle = '#2a2018';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(6, 6, 180, 36, 16);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = textHex;
+        ctx.font = 'bold 22px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, 96, 31);
+        badgeTex.needsUpdate = true;
+      };
+      updateBadge(labelName);
+
+      const carryAnchor = new THREE.Object3D();
+      carryAnchor.position.set(0, 1.05 * s, 0.56 * s);
+      root.add(carryAnchor);
+
+      // Golden Invincibility Shimmer Ring (shown for 3s after timeout respawn)
+      const invulnRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.45, 0.72, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0xfacc15,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0,
+          depthTest: false
+        })
+      );
+      invulnRing.rotation.x = -Math.PI / 2;
+      invulnRing.position.y = 0.08;
+      invulnRing.renderOrder = 995;
+      root.add(invulnRing);
+
+      root.userData = { bodyGroup, legL, legR, armPivotL, armPivotR, carryAnchor, updateBadge, invulnRing };
+      return root;
+    }
+
+    function createHouseholdItemMesh(kind) {
+      const g = new THREE.Group();
+      const std = (color, rough = 0.5, metal = 0.05) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+
+      if (kind === 'TALL_GLASS') {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.38, 14), new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.15, transparent: true, opacity: 0.85 }));
+        m.position.y = 0.19; m.castShadow = true; g.add(m);
+      } else if (kind === 'SPICE') {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.24, 12), std(0xdc2626, 0.4));
+        m.position.y = 0.12; m.castShadow = true; g.add(m);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.06, 12), std(0x2a2018));
+        cap.position.y = 0.26; g.add(cap);
+      } else if (kind === 'MUG') {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.28, 14), std(0xe86854, 0.4));
+        m.position.y = 0.14; m.castShadow = true; g.add(m);
+        const coffee = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.02, 12), std(0x4b2c1a));
+        coffee.position.y = 0.28; g.add(coffee);
+      } else if (kind === 'CEREAL') {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.48, 0.13), std(0xfbbf24, 0.6));
+        b.position.y = 0.24; b.castShadow = true; g.add(b);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.14, 0.14), std(0xef4444));
+        strip.position.y = 0.3; g.add(strip);
+      } else if (kind === 'BOWL') {
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.16, 0.18, 16), std(0x3b82f6, 0.35));
+        bowl.position.y = 0.09; bowl.castShadow = true; g.add(bowl);
+        [[0, 0.2, 0, 0xef4444], [-0.11, 0.19, 0.05, 0x22c55e], [0.11, 0.19, -0.05, 0xfacc15]].forEach(([x, y, z, col]) => {
+          const fr = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), std(col, 0.4));
+          fr.position.set(x, y, z); g.add(fr);
+        });
+      } else if (kind === 'PAN') {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.08, 16), std(0x334155, 0.35, 0.5));
+        p.position.y = 0.04; p.castShadow = true; g.add(p);
+        const h = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 0.34), std(0x1e293b));
+        h.position.set(0, 0.06, 0.34); g.add(h);
+      } else if (kind === 'VASE') {
+        const v = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), std(0x38bdf8, 0.25));
+        v.position.y = 0.2; v.castShadow = true; g.add(v);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.28, 12), std(0x0284c7, 0.25));
+        neck.position.y = 0.42; g.add(neck);
+      } else if (kind === 'TEAPOT') {
+        const pot = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), std(0xf472b6, 0.3));
+        pot.position.y = 0.22; pot.castShadow = true; g.add(pot);
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.09, 12), std(0xfbbf24, 0.3));
+        lid.position.y = 0.44; g.add(lid);
+      } else if (kind === 'COOKIE_JAR') {
+        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.38, 14), std(0xfde68a, 0.45));
+        jar.position.y = 0.19; jar.castShadow = true; g.add(jar);
+        const lid = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), std(0xd97706, 0.4));
+        lid.position.y = 0.4; g.add(lid);
+      } else if (kind === 'CHINA') {
+        for (let i = 0; i < 4; i++) {
+          const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.2, 0.045, 16), std(i % 2 === 0 ? 0xfffaf0 : 0xbfdbfe, 0.25));
+          plate.position.y = 0.04 + i * 0.065; plate.castShadow = true; g.add(plate);
+        }
+      } else if (kind === 'TEDDY') {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), std(0xb45309, 0.85));
+        b.position.y = 0.18; b.castShadow = true; g.add(b);
+        const hd = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), std(0xb45309, 0.85));
+        hd.position.y = 0.4; g.add(hd);
+        const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), std(0x92400e)); e1.position.set(-0.1, 0.51, 0); g.add(e1);
+        const e2 = e1.clone(); e2.position.x = 0.1; g.add(e2);
+      } else if (kind === 'BOOK') {
+        const bk = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.4, 0.11), std(0x6366f1, 0.65));
+        bk.position.y = 0.2; bk.castShadow = true; g.add(bk);
+      } else if (kind === 'REMOTE') {
+        const rm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.34), std(0x1f2937, 0.4));
+        rm.position.y = 0.03; rm.castShadow = true; g.add(rm);
+      } else if (kind === 'TRUCK') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.42), std(0xef4444, 0.4));
+        body.position.y = 0.12; body.castShadow = true; g.add(body);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.18), std(0xfacc15, 0.4));
+        cab.position.set(0, 0.24, 0.08); g.add(cab);
+      } else if (kind === 'BLOCKS') {
+        const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), std(0x22c55e, 0.6)); b1.position.set(-0.08, 0.1, 0); b1.castShadow = true; g.add(b1);
+        const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), std(0xf97316, 0.6)); b2.position.set(0.08, 0.28, 0); b2.castShadow = true; g.add(b2);
+      } else {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.18, 12), std(0xd97757, 0.7));
+        pot.position.y = 0.09; pot.castShadow = true; g.add(pot);
+        const top = new THREE.Mesh(new THREE.DodecahedronGeometry(0.15, 0), std(0x10b981, 0.6));
+        top.position.y = 0.24; g.add(top);
+      }
+
+      const redRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.32, 0.5, 24),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0, depthTest: false })
+      );
+      redRing.rotation.x = -Math.PI / 2;
+      redRing.position.y = 0.14;
+      redRing.renderOrder = 999;
+      g.add(redRing);
+      g.userData.redRing = redRing;
+
+      return g;
+    }
+
+    // ============================================================================
+    // 7. MODE 1 & MODE 2 ITEM SPAWNERS
+    // ============================================================================
+    function spawnMode1Items() {
+      State.chaosItems = [];
+
+      const counterDefs = [
+        { name: 'Tall Glass',   kind: 'TALL_GLASS', pos: new THREE.Vector3(-4.1, 1.14, -2.75), fallDir: new THREE.Vector3(0, 0, 1),  maxTip: 1, damage: 6 },
+        { name: 'Spice Bottle', kind: 'SPICE',      pos: new THREE.Vector3(-2.6, 1.14, -2.75), fallDir: new THREE.Vector3(0, 0, 1),  maxTip: 2, damage: 7 },
+        { name: 'Cereal Box',   kind: 'CEREAL',     pos: new THREE.Vector3(-0.2, 1.14, -2.75), fallDir: new THREE.Vector3(0, 0, 1),  maxTip: 2, damage: 8 },
+        { name: 'Coffee Mug',   kind: 'MUG',        pos: new THREE.Vector3(-10.0, 1.14, -2.2), fallDir: new THREE.Vector3(1, 0, 0),  maxTip: 2, damage: 8 },
+        { name: 'Fruit Bowl',   kind: 'BOWL',       pos: new THREE.Vector3(-2.0, 1.14, -4.25), fallDir: new THREE.Vector3(0, 0, -1), maxTip: 3, damage: 12 },
+        { name: 'Frying Pan',   kind: 'PAN',        pos: new THREE.Vector3(-10.0, 1.14, -6.2), fallDir: new THREE.Vector3(1, 0, 0),  maxTip: 4, damage: 12 }
+      ];
+
+      counterDefs.forEach((d, idx) => {
+        const mesh = createHouseholdItemMesh(d.kind);
+        mesh.position.copy(d.pos);
+        dynamicGroup.add(mesh);
+        State.chaosItems.push({
+          id: `c1_${idx}`,
+          name: d.name,
+          isStorage: false,
+          storage: null,
+          mesh,
+          homePos: d.pos.clone(),
+          fallDir: d.fallDir.clone().normalize(),
+          tipMeter: 0,
+          maxTip: d.maxTip,
+          damage: d.damage,
+          status: 'RESTING',
+          fallTimer: 0,
+          safeTimer: 0,
+          respawnTimer: 0
+        });
+      });
+
+      const cabItems = [
+        { sid: 'cab1', name: 'Fine China',      kind: 'CHINA',      maxTip: 7, damage: 24 },
+        { sid: 'cab2', name: 'Ceramic Vase',    kind: 'VASE',       maxTip: 6, damage: 22 },
+        { sid: 'cab3', name: 'Cookie Jar',      kind: 'COOKIE_JAR', maxTip: 6, damage: 20 },
+        { sid: 'cab4', name: 'Heirloom Teapot', kind: 'TEAPOT',     maxTip: 7, damage: 24 },
+        { sid: 'cab5', name: 'Mixing Bowl',     kind: 'BOWL',       maxTip: 5, damage: 18 },
+        { sid: 'cab6', name: 'Crystal Vase',    kind: 'VASE',       maxTip: 6, damage: 20 }
+      ];
+
+      cabItems.forEach((d, idx) => {
+        const st = State.storages.find(s => s.id === d.sid);
+        const mesh = createHouseholdItemMesh(d.kind);
+        mesh.position.copy(st.insidePos);
+        dynamicGroup.add(mesh);
+        State.chaosItems.push({
+          id: `cab_c1_${idx}`,
+          name: d.name,
+          isStorage: true,
+          storage: st,
+          mesh,
+          homePos: st.insidePos.clone(),
+          fallDir: st.frontDir.clone().normalize(),
+          tipMeter: 0,
+          maxTip: d.maxTip,
+          damage: d.damage,
+          status: 'RESTING',
+          fallTimer: 0,
+          safeTimer: 0,
+          respawnTimer: 0
+        });
+      });
+    }
+
+    function spawnMode2Items() {
+      State.tidyItems = [];
+
+      const defs = [
+        { name: 'Coffee Mug',     kind: 'MUG',        home: new THREE.Vector3(-4.0, 1.14, -3.5) },
+        { name: 'Cereal Box',     kind: 'CEREAL',     home: new THREE.Vector3(-0.4, 1.14, -3.5) },
+        { name: 'Tall Glass',     kind: 'TALL_GLASS', home: new THREE.Vector3(-2.2, 1.14, -3.5) },
+        { name: 'Cookie Jar',     kind: 'COOKIE_JAR', home: new THREE.Vector3(-5.8, 1.14, -8.3) },
+        { name: 'Heirloom Teapot',kind: 'TEAPOT',     home: new THREE.Vector3(-1.5, 1.14, -8.3) },
+        { name: 'Ceramic Vase',   kind: 'VASE',       home: new THREE.Vector3(2.2,  1.14, -8.3) },
+        { name: 'Mixing Bowl',    kind: 'BOWL',       home: new THREE.Vector3(-10.2,1.14, -4.5) },
+        { name: 'Teddy Bear',     kind: 'TEDDY',      home: new THREE.Vector3(-3.8, 0.9,  7.4) },
+        { name: 'TV Remote',      kind: 'REMOTE',     home: new THREE.Vector3(-2.5, 0.82, 4.4) },
+        { name: 'Storybook',      kind: 'BOOK',       home: new THREE.Vector3(10.1, 1.5, -3.2) },
+        { name: 'Toy Truck',      kind: 'TRUCK',      home: new THREE.Vector3(-9.4, 0.9,  7.2) },
+        { name: 'Wooden Blocks',  kind: 'BLOCKS',     home: new THREE.Vector3(10.1, 1.5, -1.6) }
+      ];
+
+      defs.forEach((d, idx) => {
+        const mesh = createHouseholdItemMesh(d.kind);
+        mesh.position.copy(d.home);
+        dynamicGroup.add(mesh);
+
+        State.tidyItems.push({
+          id: `t2_${idx}`,
+          name: d.name,
+          kind: d.kind,
+          mesh,
+          homePos: d.home.clone(),
+          state: 'HOME',
+          carrier: null,
+          inStorage: null
+        });
+      });
+    }
+
+    function spawnAIAgents() {
+      State.aiAgents = [];
+      State.kidRoster = [];
+
+      let totalKids = 2;
+      if (Setup.role === 'PARENT') {
+        totalKids = Setup.diff === 'EASY' ? 1 : Setup.diff === 'MEDIUM' ? 2 : 3;
+      } else {
+        totalKids = Setup.diff === 'EASY' ? 3 : Setup.diff === 'MEDIUM' ? 2 : 1;
+      }
+
+      const kidPalettes = [
+        { name: 'Leo',  shirt: 0x3b82f6, hair: 0x5a3825, hex: '#3b82f6' },
+        { name: 'Maya', shirt: 0xa855f7, hair: 0x2b1d14, hex: '#a855f7' },
+        { name: 'Sam',  shirt: 0x10b981, hair: 0xb45309, hex: '#10b981' }
+      ];
+
+      if (Setup.role === 'KID') {
+        State.kidRoster.push({
+          isPlayer: true,
+          name: 'You',
+          color: '#3b82f6',
+          getTimeout: () => State.player.timeoutTimer,
+          getInvuln: () => State.player.invulnTimer
+        });
+      }
+
+      const aiKidCount = Setup.role === 'KID' ? totalKids - 1 : totalKids;
+      const spawns = [
+        new THREE.Vector3(-6.2, 0, -0.4),
+        new THREE.Vector3(4.5, 0, -1.2),
+        new THREE.Vector3(-6.8, 0, 3.8)
+      ];
+
+      for (let i = 0; i < aiKidCount; i++) {
+        const pal = kidPalettes[(Setup.role === 'KID' ? i + 1 : i) % kidPalettes.length];
+        const model = createCharacter3D('KID', pal.shirt, pal.hair, pal.name);
+        const sp = spawns[i % spawns.length].clone();
+        model.position.copy(sp);
+        dynamicGroup.add(model);
+
+        const agent = {
+          role: 'KID',
+          name: pal.name,
+          color: pal.hex,
+          model,
+          pos: sp,
+          vel: new THREE.Vector3(),
+          yaw: 0,
+          speed: 4.65 + (Setup.diff === 'HARD' ? 0.55 : 0),
+          timeoutTimer: 0,
+          invulnTimer: 0,
+          targetItem: null,
+          targetStorage: null,
+          dropSpot: null,
+          carriedItem: null,
+          actionCd: 0.4,
+          walkPhase: Math.random() * 6,
+          stuckTimer: 0,
+          stuckOrigin: sp.clone(),
+          detourTimer: 0,
+          detourDir: new THREE.Vector3()
+        };
+        State.aiAgents.push(agent);
+        State.kidRoster.push({
+          isPlayer: false,
+          name: agent.name,
+          color: agent.color,
+          agent,
+          getTimeout: () => agent.timeoutTimer,
+          getInvuln: () => agent.invulnTimer
+        });
+      }
+
+      if (Setup.role === 'KID') {
+        const isDad = Setup.mode === 1;
+        const model = createCharacter3D(isDad ? 'DAD' : 'MOM', isDad ? 0xd9534f : 0xe86854, isDad ? 0x4a3222 : 0x6b3e26, isDad ? 'Dad' : 'Mom');
+        const sp = new THREE.Vector3(3.8, 0, 2.2);
+        model.position.copy(sp);
+        dynamicGroup.add(model);
+
+        // Rebalanced speeds: Dad is fair & jukeable; Mom is brisk but navigates cleanly
+        const dadSpd = Setup.diff === 'HARD' ? 4.75 : Setup.diff === 'MEDIUM' ? 4.35 : 3.95;
+        const momSpd = Setup.diff === 'HARD' ? 5.35 : Setup.diff === 'MEDIUM' ? 4.95 : 4.55;
+
+        State.aiAgents.push({
+          role: 'PARENT',
+          name: isDad ? 'Dad' : 'Mom',
+          color: isDad ? '#d9534f' : '#e86854',
+          model,
+          pos: sp,
+          vel: new THREE.Vector3(),
+          yaw: 0,
+          speed: isDad ? dadSpd : momSpd,
+          aggro: 0,
+          recentOffender: null,
+          carriedItem: null,
+          targetItem: null,
+          patrolTarget: new THREE.Vector3(-2, 0, -1),
+          walkPhase: 0,
+          stuckTimer: 0,
+          stuckOrigin: sp.clone(),
+          detourTimer: 0,
+          detourDir: new THREE.Vector3(),
+          reactionTimer: 0,
+          noticedFalling: null
+        });
+      }
+    }
+
+    // ============================================================================
+    // 8. CORE INTERACTIONS
+    // ============================================================================
+    function showPopup(text, bgClass = 'bg-amber-300 text-[#2a2018]') {
+      const layer = document.getElementById('popup-layer');
+      const el = document.createElement('div');
+      el.className = `popup-toast px-4 py-1.5 rounded-full border-2 border-[#2a2018] font-display font-bold text-base sm:text-lg shadow-lg ${bgClass}`;
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1450);
+    }
+
+    function flashScreen(rgba) {
+      const el = document.getElementById('vignette-flash');
+      el.style.background = `radial-gradient(circle, transparent 42%, ${rgba} 100%)`;
+      el.style.opacity = '1';
+      setTimeout(() => { el.style.opacity = '0'; }, 240);
+    }
+
+    function spawnBurst(pos, colorHex, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(0.11, 0.11, 0.11),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        m.position.copy(pos);
+        dynamicGroup.add(m);
+        const a = Math.random() * Math.PI * 2;
+        const spd = 1.6 + Math.random() * 3.4;
+        State.particles.push({
+          mesh: m,
+          vel: new THREE.Vector3(Math.cos(a) * spd, 2.2 + Math.random() * 3.0, Math.sin(a) * spd),
+          age: 0,
+          maxAge: 0.7 + Math.random() * 0.35
+        });
+      }
+    }
+
+    function getParentPos() {
+      if (Setup.role === 'PARENT') return State.player.pos;
+      const aiP = State.aiAgents.find(a => a.role === 'PARENT');
+      return aiP ? aiP.pos : new THREE.Vector3(0, 0, 0);
+    }
+
+    function dropCarriedItemOnFloor(item, nearPos) {
+      if (!item) return;
+      const dropPos = new THREE.Vector3(nearPos.x, 0.04, nearPos.z);
+      if (!isPointClearOfFurniture(dropPos.x, dropPos.z, 0.35)) {
+        dropPos.copy(pickRandomSafeRespawn(nearPos));
+        dropPos.y = 0.04;
+      }
+      item.state = 'MISPLACED';
+      item.carrier = null;
+      item.inStorage = null;
+      item.mesh.visible = true;
+      item.mesh.position.copy(dropPos);
+      item.mesh.rotation.set(0.2, Math.random() * 3, 0.15);
+      recalcTidyBar();
+    }
+
+    function sendKidToTimeout(kidAgent, isPlayerKid = false) {
+      if (isPlayerKid) {
+        if (State.player.timeoutTimer > 0 || State.player.invulnTimer > 0) return;
+        if (State.player.carriedItem) {
+          dropCarriedItemOnFloor(State.player.carriedItem, State.player.pos);
+          State.player.carriedItem = null;
+        }
+        State.player.timeoutTimer = TIMEOUT_DURATION;
+        State.player.pos.set(TIMEOUT_POS.x, State.player.eyeHeight * 0.8, TIMEOUT_POS.z);
+        State.stats.timeouts++;
+        sfx.playTimeoutTag();
+        showPopup('🪑 TIMEOUT! (10s)', 'bg-rose-500 text-white');
+        flashScreen('rgba(239, 68, 68, 0.48)');
+      } else {
+        if (kidAgent.timeoutTimer > 0 || kidAgent.invulnTimer > 0) return;
+        if (kidAgent.carriedItem) {
+          dropCarriedItemOnFloor(kidAgent.carriedItem, kidAgent.pos);
+          kidAgent.carriedItem = null;
+        }
+        kidAgent.timeoutTimer = TIMEOUT_DURATION;
+        kidAgent.targetItem = null;
+        kidAgent.targetStorage = null;
+        const idx = State.aiAgents.indexOf(kidAgent);
+        const angle = idx * 1.3;
+        kidAgent.pos.set(TIMEOUT_POS.x + Math.cos(angle) * 0.6, 0, TIMEOUT_POS.z + Math.sin(angle) * 0.6);
+        kidAgent.model.userData.updateBadge(`${kidAgent.name} 🪑`, '#fecdd3', '#9f1239');
+        State.stats.timeouts++;
+        sfx.playTimeoutTag();
+        showPopup(`🪑 ${kidAgent.name} in TIMEOUT!`, 'bg-amber-300 text-[#2a2018]');
+      }
+
+      const aiParent = State.aiAgents.find(a => a.role === 'PARENT');
+      if (aiParent) {
+        aiParent.aggro = Math.max(0, aiParent.aggro - 45);
+        aiParent.recentOffender = null;
+      }
+    }
+
+    function finishTimeoutAndRandomRespawn(kidAgent, isPlayerKid = false) {
+      const safeSpot = pickRandomSafeRespawn(getParentPos());
+      sfx.playRespawnPop();
+      spawnBurst(new THREE.Vector3(safeSpot.x, 0.9, safeSpot.z), 0xfacc15, 20);
+
+      if (isPlayerKid) {
+        State.player.pos.set(safeSpot.x, State.player.eyeHeight, safeSpot.z);
+        State.player.invulnTimer = 3.0;
+        showPopup('🛡️ Respawned! (3s Invincible)', 'bg-amber-300 text-[#2a2018]');
+      } else {
+        kidAgent.pos.copy(safeSpot);
+        kidAgent.invulnTimer = 3.0;
+        kidAgent.model.userData.updateBadge(`${kidAgent.name} 🛡️`, '#fef08a', '#713f12');
+      }
+    }
+
+    function toggleStorage(st, byRole) {
+      st.isOpen = !st.isOpen;
+      if (st.kind === 'CABINET') sfx.playDoorCreak(!st.isOpen);
+      else sfx.playDrawerSlide(!st.isOpen);
+
+      if (st.isOpen && byRole === 'KID') {
+        st.openedByKid = true;
+      }
+
+      if (!st.isOpen && Setup.mode === 1 && byRole === 'PARENT' && st.openedByKid) {
+        st.openedByKid = false;
+        if (State.houseBar < 100) {
+          State.houseBar = Math.min(100, State.houseBar + 5);
+          State.stats.closedHeals++;
+          sfx.playHealSparkle();
+          spawnBurst(st.worldPos, 0x34d399, 10);
+          showPopup('✨ Closed! +5% HP', 'bg-emerald-400 text-[#2a2018]');
+        }
+      }
+    }
+
+    function tapChaosItem(item, offenderKid = null) {
+      if (item.status !== 'RESTING' || item.safeTimer > 0) return;
+      if (item.isStorage && !item.storage.isOpen) {
+        toggleStorage(item.storage, 'KID');
+        return;
+      }
+
+      item.tipMeter = Math.min(item.maxTip, item.tipMeter + 1);
+      sfx.playWobbleTick(item.tipMeter / item.maxTip);
+
+      const aiDad = State.aiAgents.find(a => a.role === 'PARENT');
+      if (aiDad) {
+        // Slower, fairer aggro buildup so Kid mode feels winnable
+        aiDad.aggro = Math.min(100, aiDad.aggro + 10);
+        if (offenderKid) aiDad.recentOffender = offenderKid;
+      }
+
+      if (item.tipMeter >= item.maxTip) {
+        item.status = 'FALLING';
+        item.fallTimer = 0;
+        sfx.playFallWhistle();
+        showPopup(`⚠️ ${item.name} FALLING!`, 'bg-rose-500 text-white');
+        if (aiDad) {
+          aiDad.aggro = Math.min(100, aiDad.aggro + 22);
+          if (offenderKid) aiDad.recentOffender = offenderKid;
+        }
+      }
+    }
+
+    function saveFallingItem(item) {
+      if (item.status !== 'FALLING') return;
+      item.status = 'RESTING';
+      item.tipMeter = 0;
+      item.fallTimer = 0;
+      item.safeTimer = 2.5;
+      item.mesh.position.copy(item.homePos);
+      item.mesh.rotation.set(0, 0, 0);
+      item.mesh.userData.redRing.material.opacity = 0;
+      State.stats.saved++;
+      sfx.playCatchChime();
+      spawnBurst(item.homePos, 0x34d399, 14);
+      showPopup(`✨ +SAVED ${item.name}!`, 'bg-emerald-400 text-[#2a2018]');
+    }
+
+    function recalcTidyBar() {
+      const total = State.tidyItems.length || 1;
+      const homeCount = State.tidyItems.filter(it => it.state === 'HOME').length;
+      State.houseBar = Math.round((homeCount / total) * 100);
+    }
+
+    function pickupTidyItem(item, carrier) {
+      if (item.state === 'CARRIED') return;
+      if (item.inStorage) {
+        const idx = item.inStorage.stashedItems.indexOf(item);
+        if (idx !== -1) item.inStorage.stashedItems.splice(idx, 1);
+        item.inStorage = null;
+      }
+      item.state = 'CARRIED';
+      item.carrier = carrier;
+      if (carrier === 'PLAYER') {
+        State.player.carriedItem = item;
+        item.mesh.visible = false;
+      } else {
+        carrier.carriedItem = item;
+        item.mesh.visible = true;
+      }
+      sfx.playPickupDrop(true);
+      recalcTidyBar();
+
+      if (carrier === 'PLAYER' && Setup.role === 'KID') {
+        const aiMom = State.aiAgents.find(a => a.role === 'PARENT');
+        if (aiMom) {
+          aiMom.aggro = Math.min(100, aiMom.aggro + 26);
+          aiMom.recentOffender = 'PLAYER';
+        }
+      }
+    }
+
+    function stashItemInStorage(item, storage, carrier) {
+      item.state = 'MISPLACED';
+      item.carrier = null;
+      item.inStorage = storage;
+      storage.stashedItems.push(item);
+      item.mesh.visible = true;
+      const offset = (storage.stashedItems.length - 1) * 0.25;
+      item.mesh.position.copy(storage.insidePos);
+      item.mesh.position.x += Math.cos(offset * 3) * 0.18;
+      item.mesh.rotation.set(0, Math.random() * 2, 0);
+
+      if (carrier === 'PLAYER') {
+        State.player.carriedItem = null;
+        showPopup(`🤫 Hidden in ${storage.name}!`, 'bg-amber-300 text-[#2a2018]');
+      } else if (carrier) {
+        carrier.carriedItem = null;
+      }
+      sfx.playPickupDrop(false);
+      recalcTidyBar();
+    }
+
+    function dropItemInFrontOfPlayer(item) {
+      const p = State.player;
+      const look = new THREE.Vector3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+      let tx = p.pos.x + look.x * 1.35;
+      let tz = p.pos.z + look.z * 1.35;
+      if (!isPointClearOfFurniture(tx, tz, 0.3)) {
+        tx = p.pos.x;
+        tz = p.pos.z;
+      }
+      item.state = 'MISPLACED';
+      item.carrier = null;
+      item.inStorage = null;
+      item.mesh.visible = true;
+      item.mesh.position.set(tx, 0.04, tz);
+      item.mesh.rotation.set(0, Math.random() * 4, 0);
+      State.player.carriedItem = null;
+      sfx.playPickupDrop(false);
+      recalcTidyBar();
+    }
+
+    function returnItemToHome(item, carrier) {
+      item.state = 'HOME';
+      item.carrier = null;
+      item.inStorage = null;
+      item.mesh.visible = true;
+      item.mesh.position.copy(item.homePos);
+      item.mesh.rotation.set(0, 0, 0);
+      if (carrier === 'PLAYER') {
+        State.player.carriedItem = null;
+        showPopup(`✨ Put ${item.name} Back!`, 'bg-emerald-400 text-[#2a2018]');
+      } else if (carrier) {
+        carrier.carriedItem = null;
+      }
+      State.stats.tidied++;
+      sfx.playHealSparkle();
+      spawnBurst(item.homePos, 0x34d399, 14);
+      recalcTidyBar();
+    }
+
+    // ============================================================================
+    // 9. CONTEXTUAL CROSSHAIR TARGETING & PLAYER ACTIONS
+    // ============================================================================
+    function findPlayerFocus(doorsOnly = false) {
+      const p = State.player;
+      if (p.timeoutTimer > 0) return null;
+
+      const camPos = camera.position;
+      const lookDir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation).normalize();
+      let best = null;
+      let bestScore = Infinity;
+
+      const consider = (type, obj, worldPos, maxDist, label, priority = 0) => {
+        const toObj = worldPos.clone().sub(camPos);
+        const dist = toObj.length();
+        if (dist > maxDist) return;
+        const dot = toObj.clone().normalize().dot(lookDir);
+        if (dot < 0.62 && dist > 1.7) return;
+        const score = dist - dot * 1.6 - priority;
+        if (score < bestScore) {
+          bestScore = score;
+          best = { type, obj, dist, label };
+        }
+      };
+
+      const checkStorages = (allowOpen = true, allowClose = true) => {
+        State.storages.forEach(st => {
+          if (!st.isOpen && allowOpen) {
+            consider('TOGGLE_STORAGE', st, st.worldPos, 3.4, `[Click] Open ${st.name}`, 0.2);
+          } else if (st.isOpen && allowClose) {
+            const bonus = (Setup.mode === 1 && Setup.role === 'PARENT' && st.openedByKid) ? ' (+5% HP)' : '';
+            consider('TOGGLE_STORAGE', st, st.worldPos, 3.4, `[Click] Close ${st.name}${bonus}`, bonus ? 0.8 : -0.1);
+          }
+        });
+      };
+
+      if (doorsOnly) {
+        checkStorages(true, true);
+        return best;
+      }
+
+      if (Setup.mode === 1) {
+        if (Setup.role === 'KID') {
+          State.chaosItems.forEach(item => {
+            if (item.status === 'RESTING' && item.safeTimer <= 0 && (!item.isStorage || item.storage.isOpen)) {
+              const tier = item.maxTip <= 2 ? 'Easy Tip' : item.maxTip <= 4 ? 'Med Tip' : 'High Damage';
+              consider('TIP_ITEM', item, item.mesh.position, 3.7, `[Click] Tip ${item.name} (${tier})`, 0.7);
+            }
+          });
+          checkStorages(true, false);
+        } else {
+          State.chaosItems.forEach(item => {
+            if (item.status === 'FALLING') {
+              consider('SAVE_ITEM', item, item.mesh.position, 4.3, `[Click] Catch ${item.name}!`, 2.0);
+            }
+          });
+          checkStorages(false, true);
+        }
+      } else {
+        if (Setup.role === 'KID') {
+          if (p.carriedItem) {
+            State.storages.forEach(st => {
+              if (st.isOpen) {
+                consider('STASH_ITEM', st, st.worldPos, 3.4, `[Click] Hide ${p.carriedItem.name} inside ${st.name}`, 1.2);
+              } else {
+                consider('TOGGLE_STORAGE', st, st.worldPos, 3.2, `[Click] Open ${st.name} to hide inside`, 0.4);
+              }
+            });
+            if (!best) {
+              return { type: 'DROP_HERE', obj: p.carriedItem, dist: 1, label: `[Click] Drop ${p.carriedItem.name} Here` };
+            }
+          } else {
+            State.tidyItems.forEach(item => {
+              if (item.state !== 'CARRIED' && (!item.inStorage || item.inStorage.isOpen)) {
+                const verb = item.state === 'HOME' ? 'Grab' : 'Move';
+                consider('PICKUP_ITEM', item, item.mesh.position, 3.5, `[Click] ${verb} ${item.name}`, 0.9);
+              }
+            });
+            checkStorages(true, true);
+          }
+        } else {
+          if (p.carriedItem) {
+            const homeDist = Math.hypot(p.pos.x - p.carriedItem.homePos.x, p.pos.z - p.carriedItem.homePos.z);
+            if (homeDist < 3.4) {
+              return { type: 'RETURN_HOME', obj: p.carriedItem, dist: homeDist, label: `[Click] Put ${p.carriedItem.name} Back!` };
+            }
+            checkStorages(true, true);
+          } else {
+            State.tidyItems.forEach(item => {
+              if (item.state === 'MISPLACED' && (!item.inStorage || item.inStorage.isOpen)) {
+                consider('PICKUP_ITEM', item, item.mesh.position, 3.6, `[Click] Pick Up ${item.name}`, 1.1);
+              }
+            });
+            checkStorages(true, true);
+          }
+        }
+      }
+
+      return best;
+    }
+
+    function performPlayerAction(doorsOnly = false) {
+      if (State.phase !== 'PLAYING' || State.player.timeoutTimer > 0) return;
+      State.player.handAnim = 1.0;
+
+      const focus = findPlayerFocus(doorsOnly);
+      if (!focus) return;
+
+      if (focus.type === 'TOGGLE_STORAGE') toggleStorage(focus.obj, Setup.role);
+      else if (focus.type === 'TIP_ITEM') tapChaosItem(focus.obj, 'PLAYER');
+      else if (focus.type === 'SAVE_ITEM') saveFallingItem(focus.obj);
+      else if (focus.type === 'PICKUP_ITEM') pickupTidyItem(focus.obj, 'PLAYER');
+      else if (focus.type === 'STASH_ITEM') stashItemInStorage(State.player.carriedItem, focus.obj, 'PLAYER');
+      else if (focus.type === 'DROP_HERE') dropItemInFrontOfPlayer(State.player.carriedItem);
+      else if (focus.type === 'RETURN_HOME') returnItemToHome(State.player.carriedItem, 'PLAYER');
+    }
+
+    // ============================================================================
+    // 10. SIMULATION UPDATES
+    // ============================================================================
+    function updatePlayer(dt) {
+      const p = State.player;
+      const invulnBanner = document.getElementById('player-invuln-banner');
+      if (p.invulnTimer > 0) {
+        p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+        if (p.invulnTimer > 0) {
+          invulnBanner.classList.remove('hidden');
+          document.getElementById('player-invuln-sec').textContent = p.invulnTimer.toFixed(1);
+          const vig = document.getElementById('vignette-flash');
+          vig.style.background = 'radial-gradient(circle, transparent 52%, rgba(250, 204, 21, 0.36) 100%)';
+          vig.style.opacity = (0.55 + Math.sin(performance.now() * 0.012) * 0.35).toFixed(2);
+        } else {
+          invulnBanner.classList.add('hidden');
+          document.getElementById('vignette-flash').style.opacity = '0';
+        }
+      } else {
+        invulnBanner.classList.add('hidden');
+      }
+
+      const turnRate = 2.35 * State.sens;
+      if (State.keys['KeyQ']) p.yaw += turnRate * dt;
+      if (State.keys['KeyE']) p.yaw -= turnRate * dt;
+
+      if (p.timeoutTimer > 0) {
+        p.timeoutTimer = Math.max(0, p.timeoutTimer - dt);
+        p.pos.set(TIMEOUT_POS.x, p.eyeHeight * 0.78, TIMEOUT_POS.z);
+        camera.position.copy(p.pos);
+        camera.rotation.set(p.pitch, p.yaw, 0);
+        document.getElementById('player-timeout-banner').classList.remove('hidden');
+        document.getElementById('player-timeout-sec').textContent = Math.ceil(p.timeoutTimer);
+        if (p.timeoutTimer <= 0) {
+          document.getElementById('player-timeout-banner').classList.add('hidden');
+          finishTimeoutAndRandomRespawn(null, true);
+        }
+        return;
+      }
+      document.getElementById('player-timeout-banner').classList.add('hidden');
+
+      let moveFwd = 0, moveRight = 0;
+      if (State.keys['KeyW'] || State.keys['ArrowUp']) moveFwd += 1;
+      if (State.keys['KeyS'] || State.keys['ArrowDown']) moveFwd -= 1;
+      if (State.keys['KeyD'] || State.keys['ArrowRight']) moveRight += 1;
+      if (State.keys['KeyA'] || State.keys['ArrowLeft']) moveRight -= 1;
+
+      if (Math.abs(State.touchMove.x) > 0.05 || Math.abs(State.touchMove.y) > 0.05) {
+        moveRight += State.touchMove.x;
+        moveFwd -= State.touchMove.y;
+      }
+
+      const fwd = new THREE.Vector3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+      const right = new THREE.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
+      const wish = new THREE.Vector3().addScaledVector(fwd, moveFwd).addScaledVector(right, moveRight);
+      if (wish.lengthSq() > 1) wish.normalize();
+
+      const sprinting = State.keys['ShiftLeft'] || State.keys['ShiftRight'];
+      const baseSpd = Setup.role === 'PARENT' ? 6.4 : 6.1;
+      const maxSpd = baseSpd * (sprinting ? 1.18 : 1.0);
+
+      p.vel.x += (wish.x * maxSpd - p.vel.x) * Math.min(1, 15 * dt);
+      p.vel.z += (wish.z * maxSpd - p.vel.z) * Math.min(1, 15 * dt);
+
+      moveWithCleanSliding(p.pos, p.vel.x * dt, p.vel.z * dt, 0.48);
+
+      const spd = Math.hypot(p.vel.x, p.vel.z);
+      if (spd > 0.4) p.bobPhase += dt * (sprinting ? 12.5 : 10.0);
+      const bob = spd > 0.4 ? Math.sin(p.bobPhase) * 0.06 : 0;
+
+      camera.position.set(p.pos.x, p.eyeHeight + bob, p.pos.z);
+      camera.rotation.set(p.pitch, p.yaw, -moveRight * 0.016);
+      if (p.handAnim > 0) p.handAnim = Math.max(0, p.handAnim - dt * 4.5);
+
+      if (Setup.role === 'PARENT') {
+        State.aiAgents.forEach(ai => {
+          if (ai.role === 'KID' && ai.timeoutTimer <= 0 && ai.invulnTimer <= 0) {
+            if (Math.hypot(p.pos.x - ai.pos.x, p.pos.z - ai.pos.z) < 1.55) {
+              sendKidToTimeout(ai, false);
+            }
+          }
+        });
+        if (Setup.mode === 1) {
+          State.chaosItems.forEach(item => {
+            if (item.status === 'FALLING') {
+              if (Math.hypot(p.pos.x - item.mesh.position.x, p.pos.z - item.mesh.position.z) < 2.2) {
+                saveFallingItem(item);
+              }
+            }
+          });
+        }
+        if (Setup.mode === 2 && p.carriedItem) {
+          if (Math.hypot(p.pos.x - p.carriedItem.homePos.x, p.pos.z - p.carriedItem.homePos.z) < 1.85) {
+            returnItemToHome(p.carriedItem, 'PLAYER');
+          }
+        }
+      } else {
+        if (Setup.mode === 1) {
+          State.storages.forEach(st => {
+            if (st.kind === 'CABINET' && !st.isOpen) {
+              if (Math.hypot(p.pos.x - st.standPos.x, p.pos.z - st.standPos.z) < 1.35) {
+                toggleStorage(st, 'KID');
+              }
+            }
+          });
+        }
+      }
+
+      p.targetFocus = findPlayerFocus(false);
+      updateCrosshairUI(p.targetFocus);
+    }
+
+    function updateStoragesAndItems(dt) {
+      const nowSec = performance.now() * 0.001;
+
+      State.storages.forEach(st => {
+        const target = st.isOpen ? 1 : 0;
+        st.openVal += (target - st.openVal) * Math.min(1, 9.5 * dt);
+        if (st.kind === 'CABINET') {
+          st.pivot.rotation.y = -st.openVal * 1.95;
+        } else {
+          st.slideGroup.position.z = st.openVal * 0.72;
+          st.stashedItems.forEach((it, idx) => {
+            it.mesh.position.set(
+              st.worldPos.x + (idx - 0.5) * 0.2,
+              st.worldPos.y - 0.06,
+              st.worldPos.z + st.openVal * 0.62 - 0.25
+            );
+          });
+        }
+      });
+
+      if (Setup.mode === 1) {
+        greenHomeBeacon.visible = false;
+        State.chaosItems.forEach(item => {
+          if (item.safeTimer > 0) item.safeTimer = Math.max(0, item.safeTimer - dt);
+
+          if (item.status === 'RESTING') {
+            if (item.tipMeter > 0) {
+              item.tipMeter = Math.max(0, item.tipMeter - dt * 0.32);
+              const r = item.tipMeter / item.maxTip;
+              item.mesh.rotation.z = Math.sin(nowSec * (14 + r * 18)) * 0.26 * r;
+              item.mesh.position.x = item.homePos.x + item.fallDir.x * r * 0.24;
+              item.mesh.position.z = item.homePos.z + item.fallDir.z * r * 0.24;
+            } else {
+              item.mesh.rotation.z = 0;
+              item.mesh.position.copy(item.homePos);
+            }
+            item.mesh.userData.redRing.material.opacity = 0;
+          } else if (item.status === 'FALLING') {
+            item.fallTimer += dt;
+            const t = Math.min(1, item.fallTimer / FALL_DURATION);
+            const arcOut = t * 1.4;
+            const startY = item.homePos.y;
+            const currY = startY + Math.sin(t * Math.PI * 0.5) * 0.42 - t * t * (startY + 0.35);
+
+            item.mesh.position.set(
+              item.homePos.x + item.fallDir.x * arcOut,
+              Math.max(0.12, currY),
+              item.homePos.z + item.fallDir.z * arcOut
+            );
+            item.mesh.rotation.x = t * 4.4;
+            item.mesh.rotation.z = t * 3.1;
+            item.mesh.userData.redRing.material.opacity = 0.55 + Math.sin(nowSec * 16) * 0.35;
+
+            if (item.fallTimer >= FALL_DURATION) {
+              item.status = 'BROKEN';
+              item.respawnTimer = 4.5;
+              item.mesh.visible = false;
+              State.stats.crashed++;
+              State.houseBar = Math.max(0, State.houseBar - item.damage);
+              sfx.playCrash();
+              spawnBurst(item.mesh.position, 0xef4444, 18);
+              flashScreen('rgba(239, 68, 68, 0.42)');
+              showPopup(`💥 ${item.name} BROKE! (-${item.damage}%)`, 'bg-rose-600 text-white');
+            }
+          } else if (item.status === 'BROKEN') {
+            item.respawnTimer -= dt;
+            if (item.respawnTimer <= 0) {
+              item.status = 'RESTING';
+              item.tipMeter = 0;
+              item.mesh.visible = true;
+              item.mesh.position.copy(item.homePos);
+              item.mesh.rotation.set(0, 0, 0);
+            }
+          }
+        });
+      } else {
+        const isPlayerMom = Setup.role === 'PARENT';
+        const pulse = 0.35 + Math.abs(Math.sin(nowSec * 5.2)) * 0.52;
+
+        State.tidyItems.forEach(item => {
+          if (item.state === 'CARRIED' && item.carrier && item.carrier !== 'PLAYER') {
+            const anchorPos = new THREE.Vector3();
+            item.carrier.model.userData.carryAnchor.getWorldPosition(anchorPos);
+            item.mesh.position.copy(anchorPos);
+            item.mesh.rotation.y = item.carrier.yaw;
+          }
+
+          if (isPlayerMom && item.state === 'MISPLACED') {
+            item.mesh.userData.redRing.material.opacity = pulse;
+            const sc = 0.92 + Math.sin(nowSec * 6) * 0.16;
+            item.mesh.userData.redRing.scale.set(sc, sc, 1);
+          } else {
+            item.mesh.userData.redRing.material.opacity = 0;
+          }
+        });
+
+        if (isPlayerMom && State.player.carriedItem) {
+          greenHomeBeacon.visible = true;
+          greenHomeBeacon.position.copy(State.player.carriedItem.homePos);
+          greenHomeBeacon.position.y += 0.06;
+          const gPulse = 0.48 + Math.abs(Math.sin(nowSec * 6.5)) * 0.45;
+          greenHomeBeacon.userData.ring.material.opacity = gPulse;
+          greenHomeBeacon.userData.beam.material.opacity = gPulse * 0.42;
+          const sc = 0.9 + Math.sin(nowSec * 7) * 0.18;
+          greenHomeBeacon.userData.ring.scale.set(sc, sc, 1);
+        } else {
+          greenHomeBeacon.visible = false;
+        }
+      }
+    }
+
+    function animateCharacter3D(agent, dt, isCarrying = false) {
+      const ud = agent.model.userData;
+      const spd = Math.hypot(agent.vel.x, agent.vel.z);
+
+      if (spd > 0.35) {
+        agent.walkPhase += dt * 11;
+        const targetYaw = Math.atan2(agent.vel.x, agent.vel.z);
+        let diff = targetYaw - agent.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        agent.yaw += diff * Math.min(1, 10 * dt);
+      }
+
+      const swing = spd > 0.35 ? Math.sin(agent.walkPhase) * 0.55 : 0;
+      ud.legL.rotation.x = swing;
+      ud.legR.rotation.x = -swing;
+
+      if (isCarrying) {
+        ud.armPivotL.rotation.x = -1.25;
+        ud.armPivotR.rotation.x = -1.25;
+      } else {
+        ud.armPivotL.rotation.x = -swing * 0.8;
+        ud.armPivotR.rotation.x = swing * 0.8;
+      }
+
+      agent.model.position.set(agent.pos.x, Math.abs(swing) * 0.08, agent.pos.z);
+      agent.model.rotation.y = agent.yaw;
+
+      if (agent.invulnTimer > 0) {
+        const pulse = 0.5 + Math.abs(Math.sin(performance.now() * 0.014)) * 0.5;
+        agent.model.visible = Math.floor(performance.now() / 85) % 2 === 0;
+        if (ud.invulnRing) {
+          ud.invulnRing.material.opacity = pulse * 0.9;
+          const sc = 0.92 + Math.sin(performance.now() * 0.014) * 0.16;
+          ud.invulnRing.scale.set(sc, sc, 1);
+        }
+      } else {
+        agent.model.visible = true;
+        if (ud.invulnRing) ud.invulnRing.material.opacity = 0;
+      }
+    }
+
+    // Smart Multi-Feeler Obstacle Avoidance (+0°, ±35°, ±70°) so AI smoothly steers around furniture
+    function computeObstacleAvoidanceDir(pos, desiredDir, radius = 0.52) {
+      if (desiredDir.lengthSq() < 0.001) return desiredDir;
+      const baseAngle = Math.atan2(desiredDir.z, desiredDir.x);
+
+      const isRayClear = (angle, maxDist) => {
+        const cx = Math.cos(angle), cz = Math.sin(angle);
+        for (let d = 0.55; d <= maxDist; d += 0.55) {
+          if (!isPointClearOfFurniture(pos.x + cx * d, pos.z + cz * d, radius)) {
+            return false;
+          }
+        }
+        return true;
+      };
+
+      // Straight path clear
+      if (isRayClear(baseAngle, 1.85)) return desiredDir;
+
+      // Test angled feelers: ±35° then ±70° then ±105°
+      const offsets = [0.61, -0.61, 1.22, -1.22, 1.83, -1.83];
+      for (let i = 0; i < offsets.length; i++) {
+        const testAngle = baseAngle + offsets[i];
+        if (isRayClear(testAngle, 1.85)) {
+          return new THREE.Vector3(Math.cos(testAngle), 0, Math.sin(testAngle));
+        }
+      }
+      return desiredDir;
+    }
+
+    // Rolling 0.55s Stuck Detector + 0.9s Detour Maneuver
+    function updateAIStuckAndMove(ai, goal, dt, radius = 0.48) {
+      let desiredDir = new THREE.Vector3();
+      if (goal) {
+        desiredDir.set(goal.x - ai.pos.x, 0, goal.z - ai.pos.z);
+        if (desiredDir.lengthSq() > 0.04) desiredDir.normalize();
+      }
+
+      if (ai.detourTimer > 0) {
+        ai.detourTimer = Math.max(0, ai.detourTimer - dt);
+        desiredDir.copy(ai.detourDir);
+      } else if (desiredDir.lengthSq() > 0.01) {
+        // Apply multi-feeler steering
+        desiredDir = computeObstacleAvoidanceDir(ai.pos, desiredDir, radius + 0.06);
+
+        // Rolling 0.55s stuck window
+        ai.stuckTimer += dt;
+        if (ai.stuckTimer >= 0.55) {
+          const moved = Math.hypot(ai.pos.x - ai.stuckOrigin.x, ai.pos.z - ai.stuckOrigin.z);
+          ai.stuckTimer = 0;
+          ai.stuckOrigin.copy(ai.pos);
+
+          if (moved < 0.25) {
+            // Trigger 0.9s Detour Maneuver toward clearest open direction or safe waypoint
+            ai.detourTimer = 0.9;
+            const perpA = new THREE.Vector3(-desiredDir.z, 0, desiredDir.x);
+            const perpB = new THREE.Vector3(desiredDir.z, 0, -desiredDir.x);
+            const clearA = isPointClearOfFurniture(ai.pos.x + perpA.x * 1.4, ai.pos.z + perpA.z * 1.4, radius + 0.1);
+            const clearB = isPointClearOfFurniture(ai.pos.x + perpB.x * 1.4, ai.pos.z + perpB.z * 1.4, radius + 0.1);
+
+            if (clearA && !clearB) {
+              ai.detourDir.copy(perpA);
+            } else if (clearB && !clearA) {
+              ai.detourDir.copy(perpB);
+            } else if (clearA && clearB) {
+              ai.detourDir.copy(Math.random() < 0.5 ? perpA : perpB);
+            } else {
+              const wp = pickRandomSafeRespawn(ai.pos);
+              ai.detourDir.set(wp.x - ai.pos.x, 0, wp.z - ai.pos.z).normalize();
+            }
+            desiredDir.copy(ai.detourDir);
+          }
+        }
+      }
+
+      ai.vel.lerp(desiredDir.multiplyScalar(ai.speed), Math.min(1, 8.5 * dt));
+      moveWithCleanSliding(ai.pos, ai.vel.x * dt, ai.vel.z * dt, radius);
+    }
+
+    function updateAI(dt) {
+      const parentPos = getParentPos();
+
+      State.aiAgents.forEach(ai => {
+        if (ai.invulnTimer > 0) {
+          ai.invulnTimer = Math.max(0, ai.invulnTimer - dt);
+          if (ai.invulnTimer === 0 && ai.role === 'KID' && ai.timeoutTimer <= 0) {
+            ai.model.userData.updateBadge(ai.name, '#fffaf0', '#2a2018');
+          }
+        }
+
+        if (ai.role === 'KID') {
+          if (ai.timeoutTimer > 0) {
+            ai.timeoutTimer = Math.max(0, ai.timeoutTimer - dt);
+            ai.vel.set(0, 0, 0);
+            ai.model.position.set(ai.pos.x, -0.15, ai.pos.z);
+            if (ai.timeoutTimer <= 0) finishTimeoutAndRandomRespawn(ai, false);
+            return;
+          }
+
+          const distToParent = Math.hypot(ai.pos.x - parentPos.x, ai.pos.z - parentPos.z);
+          let goal = null;
+
+          if (distToParent < 4.8) {
+            const away = new THREE.Vector3(ai.pos.x - parentPos.x, 0, ai.pos.z - parentPos.z).normalize();
+            goal = ai.pos.clone().addScaledVector(away, 4.5);
+          } else if (Setup.mode === 1) {
+            if (!ai.targetItem || ai.targetItem.status !== 'RESTING' || ai.targetItem.safeTimer > 0) {
+              const avail = State.chaosItems.filter(it => it.status === 'RESTING' && it.safeTimer <= 0);
+              if (avail.length) ai.targetItem = avail[Math.floor(Math.random() * avail.length)];
+            }
+            if (ai.targetItem) {
+              const stand = ai.targetItem.isStorage
+                ? ai.targetItem.storage.standPos
+                : ai.targetItem.homePos.clone().addScaledVector(ai.targetItem.fallDir, 1.35);
+              if (Math.hypot(stand.x - ai.pos.x, stand.z - ai.pos.z) > 1.2) {
+                goal = stand;
+              } else {
+                ai.actionCd -= dt;
+                if (ai.actionCd <= 0) {
+                  tapChaosItem(ai.targetItem, ai);
+                  ai.actionCd = Setup.diff === 'HARD' ? 0.56 : Setup.diff === 'MEDIUM' ? 0.74 : 0.92;
+                }
+              }
+            }
+          } else {
+            if (!ai.carriedItem) {
+              if (!ai.targetItem || ai.targetItem.state === 'CARRIED') {
+                const homeItems = State.tidyItems.filter(it => it.state === 'HOME');
+                const pool = homeItems.length > 0 && Math.random() < 0.82
+                  ? homeItems
+                  : State.tidyItems.filter(it => it.state !== 'CARRIED');
+                if (pool.length) ai.targetItem = pool[Math.floor(Math.random() * pool.length)];
+              }
+              if (ai.targetItem) {
+                const tPos = ai.targetItem.inStorage ? ai.targetItem.inStorage.standPos : ai.targetItem.mesh.position;
+                if (Math.hypot(tPos.x - ai.pos.x, tPos.z - ai.pos.z) > 1.55) {
+                  goal = tPos;
+                } else {
+                  if (ai.targetItem.inStorage && !ai.targetItem.inStorage.isOpen) {
+                    toggleStorage(ai.targetItem.inStorage, 'KID');
+                  }
+                  pickupTidyItem(ai.targetItem, ai);
+                  if (Math.random() < 0.55) {
+                    ai.targetStorage = State.storages[Math.floor(Math.random() * State.storages.length)];
+                    ai.dropSpot = null;
+                  } else {
+                    ai.targetStorage = null;
+                    ai.dropSpot = pickRandomSafeRespawn(ai.pos);
+                  }
+                }
+              }
+            } else {
+              if (ai.targetStorage) {
+                const st = ai.targetStorage;
+                if (Math.hypot(st.standPos.x - ai.pos.x, st.standPos.z - ai.pos.z) > 1.4) {
+                  goal = st.standPos;
+                } else {
+                  if (!st.isOpen) toggleStorage(st, 'KID');
+                  stashItemInStorage(ai.carriedItem, st, ai);
+                  setTimeout(() => {
+                    if (State.phase === 'PLAYING' && st.isOpen) toggleStorage(st, 'KID');
+                  }, 380);
+                  ai.targetStorage = null;
+                  ai.targetItem = null;
+                }
+              } else if (ai.dropSpot) {
+                if (Math.hypot(ai.dropSpot.x - ai.pos.x, ai.dropSpot.z - ai.pos.z) > 1.1) {
+                  goal = ai.dropSpot;
+                } else {
+                  dropCarriedItemOnFloor(ai.carriedItem, ai.pos);
+                  ai.carriedItem = null;
+                  ai.dropSpot = null;
+                  ai.targetItem = null;
+                }
+              }
+            }
+          }
+          updateAIStuckAndMove(ai, goal, dt, 0.45);
+          animateCharacter3D(ai, dt, !!ai.carriedItem);
+
+        } else if (ai.role === 'PARENT') {
+          const isDad = Setup.mode === 1;
+          ai.aggro = Math.max(0, ai.aggro - (isDad ? 6.5 : 4.5) * dt);
+          if (ai.reactionTimer > 0) ai.reactionTimer = Math.max(0, ai.reactionTimer - dt);
+
+          let goal = null;
+
+          let nearestKid = null, nearestDist = Infinity;
+          State.kidRoster.forEach(k => {
+            if (k.getTimeout() > 0 || k.getInvuln() > 0) return;
+            const kPos = k.isPlayer ? State.player.pos : k.agent.pos;
+            const d = Math.hypot(ai.pos.x - kPos.x, ai.pos.z - kPos.z);
+            if (d < nearestDist) {
+              nearestDist = d;
+              nearestKid = { k, pos: kPos };
+            }
+          });
+
+          if (isDad) {
+            const falling = State.chaosItems.find(it => it.status === 'FALLING');
+
+            // Human-like reaction delay (0.45s - 0.65s) before Dad notices a new falling item
+            if (falling && ai.noticedFalling !== falling) {
+              if (ai.reactionTimer <= 0) {
+                ai.reactionTimer = 0.45 + Math.random() * 0.2;
+                ai.noticedFalling = falling;
+              }
+            } else if (!falling) {
+              ai.noticedFalling = null;
+            }
+
+            const activeFalling = (falling && ai.noticedFalling === falling && ai.reactionTimer <= 0) ? falling : null;
+            const shouldChaseKid = nearestKid && (ai.aggro >= 58 || nearestDist < 4.8 || !activeFalling);
+
+            if (shouldChaseKid && (!activeFalling || ai.aggro >= 74 || nearestDist < 3.6)) {
+              goal = nearestKid.pos;
+            } else if (activeFalling) {
+              goal = activeFalling.mesh.position;
+              // Slightly reduced mid-air catch reach (1.75) for fairer Kid play
+              if (Math.hypot(ai.pos.x - goal.x, ai.pos.z - goal.z) < 1.75) {
+                saveFallingItem(activeFalling);
+                ai.aggro = Math.min(100, ai.aggro + 18);
+                ai.reactionTimer = 0.45;
+              }
+            } else {
+              const openCab = State.storages.find(st => st.isOpen && st.openedByKid);
+              if (openCab && Math.hypot(ai.pos.x - openCab.standPos.x, ai.pos.z - openCab.standPos.z) < 4.8) {
+                goal = openCab.standPos;
+                if (Math.hypot(ai.pos.x - openCab.standPos.x, ai.pos.z - openCab.standPos.z) < 1.9) {
+                  toggleStorage(openCab, 'PARENT');
+                }
+              }
+            }
+          } else {
+            // AI Mom: comfortable 2.2 unit reach so she never tries to clip into counters/couches
+            if (nearestKid && (nearestDist < 5.2 || ai.aggro >= 48) && !ai.carriedItem) {
+              goal = nearestKid.pos;
+            } else if (ai.carriedItem) {
+              goal = ai.carriedItem.homePos;
+              if (Math.hypot(ai.pos.x - goal.x, ai.pos.z - goal.z) < 2.2) {
+                returnItemToHome(ai.carriedItem, ai);
+              }
+            } else {
+              const messy = State.tidyItems.find(it => it.state === 'MISPLACED');
+              if (messy) {
+                const tPos = messy.inStorage ? messy.inStorage.standPos : messy.mesh.position;
+                goal = tPos;
+                if (Math.hypot(ai.pos.x - tPos.x, ai.pos.z - tPos.z) < 2.2) {
+                  if (messy.inStorage && !messy.inStorage.isOpen) {
+                    toggleStorage(messy.inStorage, 'PARENT');
+                  }
+                  pickupTidyItem(messy, ai);
+                }
+              } else if (nearestKid) {
+                goal = nearestKid.pos;
+              }
+            }
+          }
+
+          if (!goal) {
+            if (Math.hypot(ai.pos.x - ai.patrolTarget.x, ai.pos.z - ai.patrolTarget.z) < 1.5) {
+              ai.patrolTarget = pickRandomSafeRespawn(ai.pos);
+            }
+            goal = ai.patrolTarget;
+          }
+
+          updateAIStuckAndMove(ai, goal, dt, 0.5);
+          animateCharacter3D(ai, dt, !!ai.carriedItem);
+
+          const tagReach = isDad ? 1.28 : 1.52;
+          State.kidRoster.forEach(k => {
+            if (k.getTimeout() > 0 || k.getInvuln() > 0) return;
+            const kPos = k.isPlayer ? State.player.pos : k.agent.pos;
+            if (Math.hypot(ai.pos.x - kPos.x, ai.pos.z - kPos.z) < tagReach) {
+              sendKidToTimeout(k.agent, k.isPlayer);
+            }
+          });
+        }
+      });
+    }
+
+    function updateRulesAndParticles(dt) {
+      const allKidsInTimeout = State.kidRoster.length > 0 && State.kidRoster.every(k => k.getTimeout() > 0);
+
+      if (Setup.mode === 1) {
+        State.roundTimer = Math.max(0, State.roundTimer - dt);
+        State.isHealing = allKidsInTimeout && State.houseBar < 100;
+        if (State.isHealing) {
+          State.houseBar = Math.min(100, State.houseBar + 6.0 * dt);
+        }
+        if (State.houseBar <= 0) endRound(false);
+        else if (State.roundTimer <= 0) endRound(true);
+      } else {
+        State.isHealing = false;
+        const outCount = State.tidyItems.filter(it => it.state !== 'HOME').length;
+        if (outCount === State.tidyItems.length) endRound(false);
+        else if (allKidsInTimeout && outCount === 0) endRound(true);
+      }
+
+      for (let i = State.particles.length - 1; i >= 0; i--) {
+        const pt = State.particles[i];
+        pt.age += dt;
+        pt.vel.y -= 9.8 * dt;
+        pt.mesh.position.addScaledVector(pt.vel, dt);
+        pt.mesh.rotation.x += dt * 6;
+        if (pt.age >= pt.maxAge) {
+          dynamicGroup.remove(pt.mesh);
+          State.particles.splice(i, 1);
+        }
+      }
+    }
+
+    // ============================================================================
+    // 11. FIRST-PERSON HANDS VIEWMODEL & ROTATING MINI-RADAR
+    // ============================================================================
+    function renderViewmodel() {
+      const w = vmCanvas.width, h = vmCanvas.height;
+      vmCtx.clearRect(0, 0, w, h);
+      if (State.phase !== 'PLAYING' && State.phase !== 'PAUSED') return;
+
+      const p = State.player;
+      const sc = Math.min(w, h) / 720;
+      const bobX = Math.cos(p.bobPhase * 0.5) * 9;
+      const bobY = Math.abs(Math.sin(p.bobPhase * 0.5)) * 11;
+      const reach = Math.sin(p.handAnim * Math.PI) * 82 * sc;
+      const carrying = !!p.carriedItem;
+
+      let sleeveColor = '#d9534f', cuffColor = '#991b1b';
+      if (Setup.role === 'PARENT' && Setup.mode === 2) {
+        sleeveColor = '#e86854'; cuffColor = '#fffaf0';
+      } else if (Setup.role === 'KID') {
+        sleeveColor = '#3b82f6'; cuffColor = '#fffaf0';
+      }
+
+      const drawHand = (side) => {
+        vmCtx.save();
+        const bx = side === -1 ? w * (carrying ? 0.28 : 0.16) : w * (carrying ? 0.72 : 0.84);
+        const by = h + (carrying ? -10 : 28) * sc;
+        vmCtx.translate(bx + bobX * side * 0.5 - side * reach * 0.3, by + bobY - reach);
+        vmCtx.rotate(side * (carrying ? -0.35 : -0.2));
+        vmCtx.scale(sc * side, sc);
+
+        vmCtx.fillStyle = sleeveColor;
+        vmCtx.strokeStyle = '#2a2018';
+        vmCtx.lineWidth = 6;
+        vmCtx.beginPath();
+        vmCtx.roundRect(-34, -152, 68, 180, 22);
+        vmCtx.fill();
+        vmCtx.stroke();
+
+        vmCtx.fillStyle = cuffColor;
+        vmCtx.fillRect(-31, -148, 62, 20);
+        vmCtx.strokeRect(-31, -148, 62, 20);
+
+        vmCtx.fillStyle = '#f7cfa9';
+        vmCtx.beginPath();
+        vmCtx.arc(0, -170, 32, 0, Math.PI * 2);
+        vmCtx.fill();
+        vmCtx.stroke();
+        vmCtx.restore();
+      };
+
+      drawHand(-1);
+      drawHand(1);
+
+      if (carrying) {
+        vmCtx.save();
+        vmCtx.translate(w * 0.5 + bobX * 0.3, h - 102 * sc + bobY * 0.6);
+        vmCtx.fillStyle = '#fffaf0';
+        vmCtx.strokeStyle = '#2a2018';
+        vmCtx.lineWidth = 4;
+        vmCtx.beginPath();
+        vmCtx.roundRect(-78 * sc, -26 * sc, 156 * sc, 52 * sc, 16 * sc);
+        vmCtx.fill();
+        vmCtx.stroke();
+        vmCtx.fillStyle = '#2a2018';
+        vmCtx.font = `bold ${Math.round(16 * sc)}px Fredoka, sans-serif`;
+        vmCtx.textAlign = 'center';
+        vmCtx.fillText(`📦 ${p.carriedItem.name}`, 0, 6 * sc);
+        vmCtx.restore();
+      }
+    }
+
+    function renderRadar() {
+      const ctx = radarCtx;
+      const sz = radarCanvas.width;
+      const half = sz / 2;
+      const scale = (half - 8) / ROOM_HALF_X;
+
+      ctx.clearRect(0, 0, sz, sz);
+      ctx.fillStyle = '#f7eedc';
+      ctx.beginPath();
+      ctx.arc(half, half, half - 1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(half, half, half - 3, 0, Math.PI * 2);
+      ctx.clip();
+
+      ctx.translate(half, half);
+      ctx.rotate(State.player.yaw);
+
+      const px = State.player.pos.x, pz = State.player.pos.z;
+
+      State.colliders.forEach(c => {
+        ctx.fillStyle = c.color || '#c2a687';
+        ctx.fillRect((c.x - px) * scale - (c.w * scale) / 2, (c.z - pz) * scale - (c.d * scale) / 2, c.w * scale, c.d * scale);
+      });
+
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.55)';
+      ctx.beginPath();
+      ctx.arc((TIMEOUT_POS.x - px) * scale, (TIMEOUT_POS.z - pz) * scale, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (Setup.mode === 1) {
+        State.chaosItems.forEach(it => {
+          if (it.status === 'FALLING') {
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc((it.mesh.position.x - px) * scale, (it.mesh.position.z - pz) * scale, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      } else {
+        State.tidyItems.forEach(it => {
+          if (it.state === 'MISPLACED') {
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc((it.mesh.position.x - px) * scale, (it.mesh.position.z - pz) * scale, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        if (Setup.role === 'PARENT' && State.player.carriedItem) {
+          const hp = State.player.carriedItem.homePos;
+          ctx.fillStyle = '#22c55e';
+          ctx.strokeStyle = '#2a2018';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc((hp.x - px) * scale, (hp.z - pz) * scale, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      State.aiAgents.forEach(ai => {
+        ctx.fillStyle = ai.role === 'PARENT' ? '#dc2626' : (ai.timeoutTimer > 0 ? '#9ca3af' : ai.color);
+        ctx.strokeStyle = '#2a2018';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc((ai.pos.x - px) * scale, (ai.pos.z - pz) * scale, ai.role === 'PARENT' ? 5.2 : 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      ctx.restore();
+
+      ctx.fillStyle = '#2a2018';
+      ctx.beginPath();
+      ctx.moveTo(half, half - 6);
+      ctx.lineTo(half + 4.5, half + 4);
+      ctx.lineTo(half, half + 1.5);
+      ctx.lineTo(half - 4.5, half + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#2a2018';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(half, half, half - 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // ============================================================================
+    // 12. HUD, UI FLOW & SIMULTANEOUS DESKTOP + MULTI-TOUCH INPUTS
+    // ============================================================================
+    function updateCrosshairUI(focus) {
+      const prompt = document.getElementById('action-prompt');
+      const ringBg = document.getElementById('tip-ring-bg');
+      const ringFg = document.getElementById('tip-ring-fg');
+
+      if (!focus) {
+        prompt.classList.add('hidden');
+        ringBg.classList.add('hidden');
+        ringFg.classList.add('hidden');
+        return;
+      }
+
+      prompt.textContent = focus.label;
+      prompt.classList.remove('hidden');
+
+      let ratio = 0;
+      if (focus.type === 'TIP_ITEM' && focus.obj.tipMeter > 0) {
+        ratio = focus.obj.tipMeter / focus.obj.maxTip;
+      }
+      if (ratio > 0) {
+        ringBg.classList.remove('hidden');
+        ringFg.classList.remove('hidden');
+        ringFg.style.strokeDashoffset = (150.8 * (1 - ratio)).toFixed(1);
+        ringFg.setAttribute('stroke', ratio > 0.7 ? '#ef4444' : '#f59e0b');
+      } else {
+        ringBg.classList.add('hidden');
+        ringFg.classList.add('hidden');
+      }
+    }
+
+    function updateHUD() {
+      const pct = Math.round(State.houseBar);
+      document.getElementById('hud-bar-pct').textContent = `${pct}%`;
+      const fill = document.getElementById('hud-bar-fill');
+      fill.style.width = `${pct}%`;
+      fill.className = `h-full rounded-full transition-all duration-150 ${
+        pct > 55 ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+        : pct > 25 ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
+        : 'bg-gradient-to-r from-rose-600 to-orange-500'
+      }`;
+
+      const card = document.getElementById('main-bar-card');
+      const healBadge = document.getElementById('hud-heal-badge');
+      card.classList.toggle('healing-glow', State.isHealing);
+      healBadge.classList.toggle('hidden', !State.isHealing);
+
+      if (Setup.mode === 1) {
+        const m = Math.floor(State.roundTimer / 60);
+        const s = Math.floor(State.roundTimer % 60).toString().padStart(2, '0');
+        document.getElementById('hud-objective-stat').textContent = `⏱️ ${m}:${s}`;
+      } else {
+        const outCount = State.tidyItems.filter(i => i.state !== 'HOME').length;
+        document.getElementById('hud-objective-stat').textContent = `🧺 ${outCount}/${State.tidyItems.length} Out`;
+      }
+
+      const cPill = document.getElementById('carried-pill');
+      if (Setup.mode === 2 && State.player.carriedItem) {
+        cPill.classList.remove('hidden');
+        document.getElementById('carried-item-name').textContent = State.player.carriedItem.name;
+        document.getElementById('carried-hint').textContent = Setup.role === 'PARENT'
+          ? 'Follow Green Ring Home!'
+          : 'Click to Drop or Hide in Cabinet/Drawer';
+      } else {
+        cPill.classList.add('hidden');
+      }
+
+      document.getElementById('kid-status-row').innerHTML = State.kidRoster.map(k => {
+        const t = k.getTimeout();
+        if (t > 0) {
+          return `<div class="cozy-pill px-2.5 py-1 text-[11px] font-extrabold bg-rose-100 text-rose-800 flex items-center gap-1">
+            <span>🪑</span><span>${k.name}: ${Math.ceil(t)}s</span>
+          </div>`;
+        }
+        return `<div class="cozy-pill px-2.5 py-1 text-[11px] font-extrabold flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full inline-block border border-[#2a2018]" style="background:${k.color}"></span>
+          <span>${k.name}: Active</span>
+        </div>`;
+      }).join('');
+    }
+
+    function clearDynamicGroup() {
+      if (!dynamicGroup) return;
+      while (dynamicGroup.children.length > 0) dynamicGroup.remove(dynamicGroup.children[0]);
+      State.particles = [];
+      State.storages.forEach(st => {
+        st.isOpen = false;
+        st.openedByKid = false;
+        st.openVal = 0;
+        st.stashedItems = [];
+        if (st.kind === 'CABINET') st.pivot.rotation.y = 0;
+        else st.slideGroup.position.z = 0;
+      });
+      if (greenHomeBeacon) greenHomeBeacon.visible = false;
+    }
+
+    function startGame() {
+      if (!State.webglOk) return;
+      sfx.init();
+      clearDynamicGroup();
+
+      State.phase = 'PLAYING';
+      State.houseBar = 100;
+      State.roundTimer = 120;
+      State.isHealing = false;
+      State.stats = { saved: 0, crashed: 0, timeouts: 0, tidied: 0, closedHeals: 0 };
+
+      const p = State.player;
+      p.timeoutTimer = 0;
+      p.invulnTimer = 0;
+      p.carriedItem = null;
+      p.vel.set(0, 0, 0);
+      p.pitch = 0;
+      p.handAnim = 0;
+
+      if (Setup.role === 'PARENT') {
+        p.eyeHeight = 1.85;
+        p.pos.set(2.8, p.eyeHeight, 2.2);
+        p.yaw = 0.4;
+      } else {
+        p.eyeHeight = 1.25;
+        p.pos.set(-5.8, p.eyeHeight, 1.4);
+        p.yaw = -0.35;
+      }
+
+      if (Setup.mode === 1) spawnMode1Items();
+      else spawnMode2Items();
+      spawnAIAgents();
+
+      const roleName = Setup.role === 'KID' ? 'Kid' : (Setup.mode === 1 ? 'Dad' : 'Mom');
+      document.getElementById('hud-bar-icon').textContent = Setup.mode === 1 ? '🏠' : '✨';
+      document.getElementById('hud-bar-label').textContent = Setup.mode === 1 ? 'House Health' : 'Room Cleanliness';
+      document.getElementById('hud-mode-tag').textContent = `${Setup.mode === 1 ? 'Cabinet Chaos' : 'Tidy Up!'} · ${roleName}`;
+      document.getElementById('hud-bottom-hint').textContent = Setup.mode === 1
+        ? (Setup.role === 'PARENT' ? 'WASD + Mouse Spin · Catch falling items, Close kid-opened cabinets (+5% HP), & Tag kids!' : 'WASD + Mouse Spin · Open cabinets & tap items to tip! Light counter items tip super fast!')
+        : (Setup.role === 'PARENT' ? 'WASD + Mouse Spin · Spot flashing RED rings (even inside cabinets!), carry items to GREEN home spots!' : 'WASD + Mouse Spin · Grab & drop items anywhere—or hide them inside cabinets/drawers and close the door!');
+
+      document.getElementById('touch-action-icon').textContent = Setup.role === 'KID' ? '👆' : '✋';
+      document.getElementById('touch-action-label').textContent = Setup.role === 'KID' ? 'ACTION' : (Setup.mode === 1 ? 'CATCH' : 'TIDY');
+
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('gameover-modal').classList.add('hidden');
+      document.getElementById('settings-modal').classList.add('hidden');
+      document.getElementById('hud-layer').classList.remove('hidden');
+      document.getElementById('crosshair-wrap').classList.remove('hidden');
+
+      applyTouchVisibility();
+      updateHUD();
+      requestPointerLockSafe();
+    }
+
+    function endRound(parentWon) {
+      State.phase = 'GAMEOVER';
+      exitPointerLockSafe();
+
+      const playerWon = (Setup.role === 'PARENT' && parentWon) || (Setup.role === 'KID' && !parentWon);
+      sfx.playVictory(playerWon);
+
+      document.getElementById('go-emoji').textContent = playerWon ? '🏆' : '😅';
+      document.getElementById('go-title').textContent = parentWon
+        ? (Setup.mode === 1 ? 'Dad Saved the House!' : 'Mom Tidied Everything!')
+        : (Setup.mode === 1 ? 'Kids Wrecked the Kitchen!' : 'Kids Scattered Everything!');
+      document.getElementById('go-subtitle').textContent = playerWon
+        ? 'Awesome round! Ready for a rematch?'
+        : 'Close one! Try another round or switch roles.';
+
+      if (Setup.mode === 1) {
+        document.getElementById('go-stat1-label').textContent = 'Items Saved';
+        document.getElementById('go-stat1-val').textContent = State.stats.saved;
+        document.getElementById('go-stat2-label').textContent = 'Timeouts';
+        document.getElementById('go-stat2-val').textContent = State.stats.timeouts;
+        document.getElementById('go-stat3-label').textContent = 'House HP';
+        document.getElementById('go-stat3-val').textContent = `${Math.round(State.houseBar)}%`;
+      } else {
+        document.getElementById('go-stat1-label').textContent = 'Items Tidied';
+        document.getElementById('go-stat1-val').textContent = State.stats.tidied;
+        document.getElementById('go-stat2-label').textContent = 'Timeouts';
+        document.getElementById('go-stat2-val').textContent = State.stats.timeouts;
+        document.getElementById('go-stat3-label').textContent = 'Cleanliness';
+        document.getElementById('go-stat3-val').textContent = `${Math.round(State.houseBar)}%`;
+      }
+
+      document.getElementById('crosshair-wrap').classList.add('hidden');
+      document.getElementById('pointer-lock-banner').classList.add('hidden');
+      document.getElementById('player-timeout-banner').classList.add('hidden');
+      document.getElementById('player-invuln-banner').classList.add('hidden');
+      document.getElementById('vignette-flash').style.opacity = '0';
+      document.getElementById('gameover-modal').classList.remove('hidden');
+    }
+
+    function openSettings() {
+      if (State.phase !== 'PLAYING') return;
+      State.phase = 'PAUSED';
+      exitPointerLockSafe();
+      document.getElementById('settings-modal').classList.remove('hidden');
+      document.getElementById('pointer-lock-banner').classList.add('hidden');
+    }
+
+    function closeSettings() {
+      if (State.phase !== 'PAUSED') return;
+      State.phase = 'PLAYING';
+      document.getElementById('settings-modal').classList.add('hidden');
+      requestPointerLockSafe();
+    }
+
+    function returnToMenu() {
+      State.phase = 'MENU';
+      exitPointerLockSafe();
+      clearDynamicGroup();
+      document.getElementById('settings-modal').classList.add('hidden');
+      document.getElementById('gameover-modal').classList.add('hidden');
+      document.getElementById('hud-layer').classList.add('hidden');
+      document.getElementById('crosshair-wrap').classList.add('hidden');
+      document.getElementById('touch-controls').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+    }
+
+    function refreshStartScreenUI() {
+      const m1 = document.getElementById('select-mode-1');
+      const m2 = document.getElementById('select-mode-2');
+      m1.className = `btn-cozy text-left p-3.5 rounded-2xl ${Setup.mode === 1 ? 'btn-selected bg-amber-100' : 'bg-[#fffaf0]'}`;
+      m2.className = `btn-cozy text-left p-3.5 rounded-2xl ${Setup.mode === 2 ? 'btn-selected bg-rose-100' : 'bg-[#fffaf0]'}`;
+
+      document.getElementById('role-parent-emoji').textContent = Setup.mode === 1 ? '👨🏻' : '👩🏻';
+      document.getElementById('role-parent-name').textContent = Setup.mode === 1 ? 'Play as Dad' : 'Play as Mom';
+      document.getElementById('role-parent-sub').textContent = Setup.mode === 1 ? 'Catch, Close & Tag!' : 'Find Red Rings & Tidy!';
+      document.getElementById('role-kid-sub').textContent = Setup.mode === 1 ? 'Open & Tip!' : 'Move & Hide Items!';
+
+      document.getElementById('select-role-parent').className = `btn-cozy p-3 rounded-2xl flex flex-col items-center text-center ${Setup.role === 'PARENT' ? 'btn-selected bg-teal-100' : 'bg-[#fffaf0]'}`;
+      document.getElementById('select-role-kid').className = `btn-cozy p-3 rounded-2xl flex flex-col items-center text-center ${Setup.role === 'KID' ? 'btn-selected bg-amber-100' : 'bg-[#fffaf0]'}`;
+
+      if (Setup.role === 'PARENT') {
+        document.getElementById('diff-easy-sub').textContent = '1 AI Kid';
+        document.getElementById('diff-medium-sub').textContent = '2 AI Kids';
+        document.getElementById('diff-hard-sub').textContent = '3 AI Kids';
+      } else {
+        document.getElementById('diff-easy-sub').textContent = '3 Kids (You+2)';
+        document.getElementById('diff-medium-sub').textContent = '2 Kids (You+1)';
+        document.getElementById('diff-hard-sub').textContent = 'Solo (Alone!)';
+      }
+
+      ['EASY', 'MEDIUM', 'HARD'].forEach(d => {
+        document.getElementById(`diff-${d.toLowerCase()}`).className =
+          `btn-cozy p-2.5 rounded-xl text-center ${Setup.diff === d ? 'btn-selected bg-amber-200' : 'bg-[#fffaf0]'}`;
+      });
+
+      const pTitle = Setup.mode === 1 ? 'Dad' : 'Mom';
+      let summary = '';
+      if (Setup.role === 'PARENT') {
+        const n = Setup.diff === 'EASY' ? 1 : Setup.diff === 'MEDIUM' ? 2 : 3;
+        summary = `You (${pTitle}) vs. ${n} AI ${n === 1 ? 'Kid' : 'Kids'}`;
+      } else {
+        const mates = Setup.diff === 'EASY' ? 'You + 2 AI Kids' : Setup.diff === 'MEDIUM' ? 'You + 1 AI Kid' : 'You Alone';
+        summary = `${mates} vs. AI ${pTitle}`;
+      }
+      document.getElementById('setup-summary').textContent = summary;
+    }
+
+    function isTouchActive() {
+      if (State.touchMode === 'ON') return true;
+      if (State.touchMode === 'OFF') return false;
+      return window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    }
+
+    function applyTouchVisibility() {
+      const show = isTouchActive() && State.phase === 'PLAYING';
+      document.getElementById('touch-controls').classList.toggle('hidden', !show);
+      if (show) document.getElementById('pointer-lock-banner').classList.add('hidden');
+      document.getElementById('setting-touch-btn').textContent = State.touchMode;
+    }
+
+    function requestPointerLockSafe() {
+      if (isTouchActive()) return;
+      try {
+        const canvas = document.getElementById('three-canvas');
+        if (canvas.requestPointerLock) {
+          const r = canvas.requestPointerLock();
+          if (r && typeof r.catch === 'function') r.catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function exitPointerLockSafe() {
+      try {
+        if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+      } catch (e) {}
+    }
+
+    function bindInputs() {
+      document.getElementById('select-mode-1').addEventListener('click', () => { Setup.mode = 1; refreshStartScreenUI(); });
+      document.getElementById('select-mode-2').addEventListener('click', () => { Setup.mode = 2; refreshStartScreenUI(); });
+      document.getElementById('select-role-parent').addEventListener('click', () => { Setup.role = 'PARENT'; refreshStartScreenUI(); });
+      document.getElementById('select-role-kid').addEventListener('click', () => { Setup.role = 'KID'; refreshStartScreenUI(); });
+      document.getElementById('diff-easy').addEventListener('click', () => { Setup.diff = 'EASY'; refreshStartScreenUI(); });
+      document.getElementById('diff-medium').addEventListener('click', () => { Setup.diff = 'MEDIUM'; refreshStartScreenUI(); });
+      document.getElementById('diff-hard').addEventListener('click', () => { Setup.diff = 'HARD'; refreshStartScreenUI(); });
+      document.getElementById('btn-start-game').addEventListener('click', startGame);
+
+      document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+      document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+      document.getElementById('btn-resume').addEventListener('click', closeSettings);
+      document.getElementById('btn-back-menu').addEventListener('click', returnToMenu);
+
+      document.getElementById('setting-sens').addEventListener('input', e => {
+        State.sens = parseFloat(e.target.value);
+        document.getElementById('sens-val').textContent = `${State.sens.toFixed(1)}x`;
+      });
+
+      document.getElementById('setting-touch-btn').addEventListener('click', () => {
+        const order = ['AUTO', 'ON', 'OFF'];
+        State.touchMode = order[(order.indexOf(State.touchMode) + 1) % order.length];
+        applyTouchVisibility();
+      });
+
+      document.getElementById('setting-sound-btn').addEventListener('click', () => {
+        sfx.muted = !sfx.muted;
+        const b = document.getElementById('setting-sound-btn');
+        b.textContent = sfx.muted ? '🔇 OFF' : '🔊 ON';
+        b.className = `btn-cozy px-3 py-1 rounded-xl text-xs font-extrabold ${sfx.muted ? 'bg-stone-200' : 'bg-emerald-100'}`;
+      });
+
+      document.getElementById('btn-play-again').addEventListener('click', startGame);
+      document.getElementById('btn-switch-setup').addEventListener('click', returnToMenu);
+
+      window.addEventListener('keydown', e => {
+        State.keys[e.code] = true;
+        if ((e.code === 'Space' || e.code === 'KeyF') && State.phase === 'PLAYING') {
+          e.preventDefault();
+          performPlayerAction(false);
+        }
+        if (e.code === 'KeyR' && State.phase === 'PLAYING') {
+          performPlayerAction(true);
+        }
+        if (e.code === 'Escape') {
+          if (State.phase === 'PLAYING') openSettings();
+          else if (State.phase === 'PAUSED') closeSettings();
+        }
+      });
+      window.addEventListener('keyup', e => { State.keys[e.code] = false; });
+
+      document.addEventListener('pointerlockchange', () => {
+        State.pointerLocked = document.pointerLockElement === document.getElementById('three-canvas');
+        const banner = document.getElementById('pointer-lock-banner');
+        if (State.phase === 'PLAYING' && !isTouchActive()) {
+          banner.classList.toggle('hidden', State.pointerLocked);
+        } else {
+          banner.classList.add('hidden');
+        }
+      });
+
+      const canvas = document.getElementById('three-canvas');
+      canvas.addEventListener('mousedown', e => {
+        if (State.phase !== 'PLAYING') return;
+        sfx.init();
+        if (e.button === 0) {
+          if (!State.pointerLocked && !isTouchActive()) {
+            requestPointerLockSafe();
+            State.mouseDragLook = true;
+            State.lastMouseX = e.clientX;
+            State.lastMouseY = e.clientY;
+          }
+          performPlayerAction(false);
+        } else if (e.button === 2) {
+          performPlayerAction(true);
+        }
+      });
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      window.addEventListener('mouseup', () => { State.mouseDragLook = false; });
+
+      window.addEventListener('mousemove', e => {
+        if (State.phase !== 'PLAYING') return;
+        const mult = 0.0023 * State.sens;
+        if (State.pointerLocked) {
+          State.player.yaw -= e.movementX * mult;
+          State.player.pitch = Math.max(-0.85, Math.min(0.85, State.player.pitch - e.movementY * mult));
+        } else if (State.mouseDragLook) {
+          const dx = e.clientX - State.lastMouseX;
+          const dy = e.clientY - State.lastMouseY;
+          State.lastMouseX = e.clientX;
+          State.lastMouseY = e.clientY;
+          State.player.yaw -= dx * mult * 1.4;
+          State.player.pitch = Math.max(-0.85, Math.min(0.85, State.player.pitch - dy * mult * 1.4));
+        }
+      });
+
+      document.getElementById('pointer-lock-banner').addEventListener('click', requestPointerLockSafe);
+
+      // Multi-Touch: Left Stick (Move) + Right Drag (Spin) + Dual Action Buttons
+      const joyBase = document.getElementById('touch-joy-base');
+      const joyKnob = document.getElementById('touch-joy-knob');
+      let joyTouchId = null;
+
+      function updateJoy(touch) {
+        const rect = joyBase.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxR = rect.width * 0.38;
+        let dx = touch.clientX - cx, dy = touch.clientY - cy;
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+        State.touchMove.x = dx / maxR;
+        State.touchMove.y = dy / maxR;
+      }
+
+      joyBase.addEventListener('touchstart', e => {
+        if (State.phase !== 'PLAYING') return;
+        e.preventDefault();
+        if (joyTouchId !== null) return;
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        updateJoy(t);
+      }, { passive: false });
+
+      joyBase.addEventListener('touchmove', e => {
+        if (State.phase !== 'PLAYING') return;
+        e.preventDefault();
+        for (const t of e.changedTouches) if (t.identifier === joyTouchId) updateJoy(t);
+      }, { passive: false });
+
+      const endJoy = e => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === joyTouchId) {
+            joyTouchId = null;
+            State.touchMove.x = 0; State.touchMove.y = 0;
+            joyKnob.style.transform = 'translate(-50%, -50%)';
+          }
+        }
+      };
+      joyBase.addEventListener('touchend', endJoy);
+      joyBase.addEventListener('touchcancel', endJoy);
+
+      const lookZone = document.getElementById('touch-look-zone');
+      let lookTouchId = null, lastLX = 0, lastLY = 0;
+      lookZone.addEventListener('touchstart', e => {
+        if (State.phase !== 'PLAYING') return;
+        e.preventDefault();
+        if (lookTouchId !== null) return;
+        const t = e.changedTouches[0];
+        lookTouchId = t.identifier;
+        lastLX = t.clientX; lastLY = t.clientY;
+      }, { passive: false });
+      lookZone.addEventListener('touchmove', e => {
+        if (State.phase !== 'PLAYING') return;
+        e.preventDefault();
+        for (const t of e.changedTouches) {
+          if (t.identifier === lookTouchId && State.phase === 'PLAYING') {
+            const dx = t.clientX - lastLX, dy = t.clientY - lastLY;
+            lastLX = t.clientX; lastLY = t.clientY;
+            const mult = 0.0052 * State.sens;
+            State.player.yaw -= dx * mult;
+            State.player.pitch = Math.max(-0.85, Math.min(0.85, State.player.pitch - dy * mult));
+          }
+        }
+      }, { passive: false });
+      const endLook = e => {
+        for (const t of e.changedTouches) if (t.identifier === lookTouchId) lookTouchId = null;
+      };
+      lookZone.addEventListener('touchend', endLook);
+      lookZone.addEventListener('touchcancel', endLook);
+
+      document.getElementById('touch-action-btn').addEventListener('touchstart', e => {
+        if (State.phase !== 'PLAYING') return;
+        e.preventDefault(); e.stopPropagation();
+        sfx.init(); performPlayerAction(false);
+      }, { passive: false });
+
+      document.getElementById('touch-door-btn').addEventListener('touchstart', e => {
+        if (State.phase !== 'PLAYING') return;
+        e.preventDefault(); e.stopPropagation();
+        sfx.init(); performPlayerAction(true);
+      }, { passive: false });
+
+      window.addEventListener('resize', handleResize);
+    }
+
+    function handleResize() {
+      const w = window.innerWidth, h = window.innerHeight;
+      if (camera && renderer) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      if (vmCanvas) {
+        vmCanvas.width = w;
+        vmCanvas.height = h;
+      }
+    }
+
+    // ============================================================================
+    // 13. MAIN ANIMATION LOOP
+    // ============================================================================
+    let lastTime = 0, hudTick = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (!State.webglOk) return;
+
+      const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+      lastTime = now;
+
+      if (State.phase === 'MENU') {
+        const t = now * 0.00024;
+        camera.position.set(Math.cos(t) * 7.6, 2.75, Math.sin(t) * 5.8);
+        camera.lookAt(-1.5, 1.35, -3.5);
+        renderer.render(scene, camera);
+        return;
+      }
+
+      if (State.phase === 'PLAYING') {
+        updatePlayer(dt);
+        updateStoragesAndItems(dt);
+        updateAI(dt);
+        updateRulesAndParticles(dt);
+
+        hudTick += dt;
+        if (hudTick >= 0.08) {
+          hudTick = 0;
+          updateHUD();
+        }
+      }
+
+      renderer.render(scene, camera);
+      renderViewmodel();
+      if (State.phase === 'PLAYING' || State.phase === 'PAUSED') {
+        renderRadar();
+      }
+    }
+
+    window.onload = function () {
+      initThree();
+      bindInputs();
+      refreshStartScreenUI();
+      lastTime = performance.now();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
