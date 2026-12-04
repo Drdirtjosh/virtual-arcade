@@ -1421,7 +1421,7 @@ window.APOTHECARY_ITEMS = [
 ];
 
 
-// ===== DR. DIRT'S 3 MICROSCOPE MINI-GAMES (EXACT SIMULATOR ART, COLORS & KNURLED WHEELS) =====
+// ===== DR. DIRT'S MICROSCOPE SIMULATOR & 3 MINI-GAMES (EXACT SIMULATOR ART, CONTROLS & OPTICS) =====
 window.MicroscopeMiniGames = (function() {
   let cleanupFn = null;
 
@@ -1429,13 +1429,15 @@ window.MicroscopeMiniGames = (function() {
     if (cleanupFn) { try { cleanupFn(); } catch(e) {} cleanupFn = null; }
   }
 
-  // Exact Game2Colors from stand_in_art.dart
+  // Exact Dr. Dirt Microscope Simulator palette
   const C = {
-    bg: '#102420', panel: '#173C2B', panelLight: '#1F5B45', accent: '#FFD166',
-    leaf: '#6EEB7E', text: '#E8F5E9', muted: '#A5C9B4', warn: '#FFA726',
-    slideLight: '#F1F4E4', slideEdge: '#C9D6B8',
+    bg: '#102420', panel: '#143026', panelLight: '#1B4435', border: '#2A5946',
+    accent: '#FFD166', leaf: '#6EEB7E', text: '#E8F5E9', muted: '#A5C9B4', warn: '#FFA726',
+    slideLight: '#EEF2DF', slideEdge: '#CFDAB8',
     nemOutline: '#7D6A44', nemBody: '#EDE3C6', nemBulb: '#D8C79C', nemInk: '#3E2F17'
   };
+
+  const MAZE_LEVELS = [{"name": "Lv 1: 100x Soil Path", "hint": "Steer at 100x to FINISH. Zoom to 400x for a secret shortcut!", "req": "100x (400x shortcut)", "grid": [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1], [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1], [1, 8, 0, 0, 3, 0, 3, 0, 0, 0, 0, 2, 1], [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]]}, {"name": "Lv 2: Fungal Labyrinth", "hint": "Winding 100x path. 400x & 1000x reveal hidden shortcuts!", "req": "100x (400x/1000x cuts)", "grid": [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1], [1, 8, 0, 0, 4, 0, 0, 0, 4, 0, 0, 2, 1], [1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1], [1, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]]}, {"name": "Lv 3: 400x Micro-Pores", "hint": "100x hits dense fungi! Zoom to 400x to pass the micro-pores.", "req": "400x required", "grid": [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], [1, 8, 0, 0, 3, 0, 1, 0, 3, 0, 0, 2, 1], [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]]}, {"name": "Lv 4: 1000x Nano-Tunnels", "hint": "Only 1000x reveals & opens the hair-thin mineral crevices!", "req": "1000x required", "grid": [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1], [1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1], [1, 8, 0, 3, 0, 1, 0, 4, 0, 1, 0, 2, 1], [1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1], [1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]]}, {"name": "Lv 5: Darkfield Silica Maze", "hint": "Flip Condenser to DF (Darkfield) to reveal hidden silica paths!", "req": "Darkfield (DF) required", "grid": [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 0, 1], [1, 0, 5, 5, 0, 5, 0, 5, 0, 5, 5, 0, 1], [1, 8, 0, 6, 0, 5, 0, 6, 0, 5, 0, 2, 1], [1, 0, 5, 5, 0, 5, 0, 5, 0, 5, 0, 5, 1], [1, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]]}, {"name": "Lv 6: Master Lab (DF + Epi + 1000x)", "hint": "Use DF for silica, Lamp OFF + Epi ON for green bio-gates & 1000x!", "req": "DF + Epi + 1000x", "grid": [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 0, 0, 5, 0, 0, 1, 0, 0, 1, 0, 0, 1], [1, 0, 5, 5, 0, 1, 1, 0, 1, 1, 0, 1, 1], [1, 8, 0, 6, 0, 7, 0, 0, 4, 0, 7, 2, 1], [1, 0, 5, 5, 0, 1, 1, 0, 1, 1, 0, 1, 1], [1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]]}];
 
   // Exact knurled ThumbWheel / FocusKnob painter matching microscope_controls.dart
   function drawWheel(ctx, w, h, rot, upright) {
@@ -1444,8 +1446,8 @@ window.MicroscopeMiniGames = (function() {
     const long = upright ? h : w, thick = upright ? w : h;
     if (!upright) { ctx.translate(w, 0); ctx.rotate(Math.PI / 2); }
     const g = ctx.createLinearGradient(0, 0, 0, long);
-    g.addColorStop(0, '#101513'); g.addColorStop(0.22, '#3E4A44'); g.addColorStop(0.5, '#6F7D76');
-    g.addColorStop(0.78, '#3E4A44'); g.addColorStop(1, '#101513');
+    g.addColorStop(0, '#0D1210'); g.addColorStop(0.22, '#3C4943'); g.addColorStop(0.5, '#6D7C75');
+    g.addColorStop(0.78, '#3C4943'); g.addColorStop(1, '#0D1210');
     ctx.fillStyle = g;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(1, 1, thick - 2, long - 2, 7); else ctx.rect(1, 1, thick - 2, long - 2);
@@ -1472,6 +1474,7 @@ window.MicroscopeMiniGames = (function() {
   }
 
   function bindWheel(canvas, upright, onTurn) {
+    if (!canvas) return;
     let active = false, pid = null, last = 0;
     const rad = (upright ? canvas.height : canvas.width) / 2;
     canvas.addEventListener('pointerdown', e => {
@@ -1489,118 +1492,196 @@ window.MicroscopeMiniGames = (function() {
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   }
 
-  // Exact brightfield nematode renderer from stand_in_art.dart (natural cuticle ink, zero red/green mouths!)
-  function drawNematode(ctx, nem, time, pxPerUm) {
+  // Draw a rock/mineral grain matching original simulator art
+  function drawRockBit(ctx, x, y, s, a, v, pxPerUm, mode) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const ang = (k / 6) * Math.PI * 2, r = s * (0.72 + 0.28 * Math.sin(k * 3 + v));
+      k === 0 ? ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r) : ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+    }
+    ctx.closePath();
+    if (mode === 'df') {
+      ctx.fillStyle = 'rgba(20,30,36,0.55)';
+      ctx.strokeStyle = 'rgba(225,242,250,0.88)';
+      ctx.lineWidth = Math.max(1.4, 1.5 / pxPerUm);
+      ctx.fill(); ctx.stroke();
+    } else if (mode === 'epi') {
+      ctx.fillStyle = 'rgba(24,42,34,0.45)';
+      ctx.strokeStyle = 'rgba(55,90,72,0.4)';
+      ctx.lineWidth = Math.max(1.0, 1.0 / pxPerUm);
+      ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillStyle = v % 3 === 0 ? '#D8C493' : (v % 3 === 1 ? '#C6B07E' : '#E2D4AE');
+      ctx.strokeStyle = '#7E6B42';
+      ctx.lineWidth = Math.max(1.2, 1.2 / pxPerUm);
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,250,235,0.45)';
+      ctx.beginPath(); ctx.moveTo(-s * 0.35, -s * 0.2); ctx.lineTo(s * 0.25, s * 0.15); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Draw segmented fungal hypha strand with septa cross-walls & optional spore (exact simulator art)
+  function drawFungiStrand(ctx, x1, y1, x2, y2, thick, darkType, hasSpore, pxPerUm, mode, epiGlow) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+    if (len < 1) return;
+    const ang = Math.atan2(dy, dx);
+    ctx.save(); ctx.translate(x1, y1); ctx.rotate(ang);
+    const w = Math.max(thick, 3.0 / pxPerUm);
+    const segs = Math.max(4, Math.floor(len / (w * 2.2)));
+
+    if (mode === 'epi') {
+      if (epiGlow) {
+        ctx.strokeStyle = '#39FF14'; ctx.fillStyle = 'rgba(57,255,20,0.38)';
+        ctx.shadowColor = '#39FF14'; ctx.shadowBlur = 10;
+      } else {
+        ctx.strokeStyle = 'rgba(72,180,95,0.42)'; ctx.fillStyle = 'rgba(40,95,55,0.22)';
+      }
+    } else if (mode === 'df') {
+      ctx.strokeStyle = 'rgba(232,246,255,0.92)'; ctx.fillStyle = 'rgba(30,45,52,0.5)';
+    } else {
+      ctx.strokeStyle = darkType ? '#4A2B11' : '#6B7A69';
+      ctx.fillStyle = darkType ? '#7D4E24' : 'rgba(225,235,218,0.82)';
+    }
+
+    ctx.lineWidth = Math.max(1.1, 1.15 / pxPerUm);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(0, -w / 2, len, w, w * 0.45); else ctx.rect(0, -w / 2, len, w);
+    ctx.fill(); ctx.stroke();
+
+    ctx.beginPath();
+    for (let i = 1; i < segs; i++) {
+      const sx = (i / segs) * len;
+      ctx.moveTo(sx, -w / 2); ctx.lineTo(sx, w / 2);
+    }
+    ctx.stroke();
+
+    if (hasSpore) {
+      ctx.beginPath();
+      ctx.arc(len * 0.52, -w * 0.65, w * 0.65, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Exact brightfield/DF/Epi nematode renderer + Where's Waldo hat ONLY at 1000x on target!
+  function drawNematode(ctx, nem, time, pxPerUm, mode, showWaldoHat) {
     const px = v => v / pxPerUm;
     const l = nem.len, w = nem.w, segs = 28;
     const amp = w * 0.72;
     const pts = [];
     for (let i = 0; i <= segs; i++) {
       const f = i / segs, env = Math.sin(Math.PI * (0.15 + 0.7 * f));
-      pts.push({ x: -l/2 + l*f, y: amp * env * Math.sin(Math.PI * 3 * f + time * 2.4 + nem.phase) });
+      pts.push({ x: -l / 2 + l * f, y: amp * env * Math.sin(Math.PI * 3 * f + time * 2.4 + nem.phase) });
     }
     ctx.save();
     ctx.translate(nem.x, nem.y);
     ctx.rotate(nem.angle);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    // Outline + Body
+
+    const outCol = mode === 'df' ? '#E4F4FF' : (mode === 'epi' ? '#4BFF6E' : C.nemOutline);
+    const bodyCol = mode === 'df' ? 'rgba(18,26,30,0.65)' : (mode === 'epi' ? 'rgba(30,115,52,0.55)' : C.nemBody);
+
     for (let pass = 0; pass < 2; pass++) {
-      ctx.strokeStyle = pass === 0 ? C.nemOutline : C.nemBody;
+      ctx.strokeStyle = pass === 0 ? outCol : bodyCol;
       for (let i = 1; i <= segs; i++) {
         const f = i / segs;
         const bw = w * Math.min(1, Math.max(0.22, f / 0.18)) * Math.min(1, Math.max(0.75, (1 - f) / 0.06));
         ctx.lineWidth = pass === 0 ? bw + Math.max(1.4, px(1.5)) : bw;
-        ctx.beginPath(); ctx.moveTo(pts[i-1].x, pts[i-1].y); ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pts[i - 1].x, pts[i - 1].y); ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
       }
     }
-    // Gut + throat
     const ts = Math.round(segs * 0.76);
-    ctx.strokeStyle = 'rgba(179,155,104,0.55)'; ctx.lineWidth = w * 0.24;
+    ctx.strokeStyle = mode === 'epi' ? 'rgba(110,255,140,0.65)' : 'rgba(179,155,104,0.55)';
+    ctx.lineWidth = w * 0.24;
     ctx.beginPath();
     for (let i = 4; i <= ts; i++) { i === 4 ? ctx.moveTo(pts[i].x, pts[i].y) : ctx.lineTo(pts[i].x, pts[i].y); }
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(125,106,68,0.7)'; ctx.lineWidth = Math.max(w * 0.08, px(0.8));
-    ctx.beginPath();
-    for (let i = ts; i <= segs; i++) { i === ts ? ctx.moveTo(pts[i].x, pts[i].y) : ctx.lineTo(pts[i].x, pts[i].y); }
-    ctx.stroke();
 
-    // Mouthparts (Only clearly resolvable at 400x!)
     const tip = pts[segs], prev = pts[segs - 1];
     const dir = Math.atan2(tip.y - prev.y, tip.x - prev.x);
     ctx.translate(tip.x, tip.y); ctx.rotate(dir);
     const head = Math.max(w, px(7));
     const lineW = Math.max(0.9, px(1.1));
-    ctx.strokeStyle = C.nemInk; ctx.fillStyle = C.nemInk;
+    ctx.strokeStyle = mode === 'df' ? '#FFFFFF' : (mode === 'epi' ? '#B9FFC4' : C.nemInk);
+    ctx.fillStyle = ctx.strokeStyle;
     if (nem.kind === 'bacterial') {
-      // Open tube mouth, no spear
       ctx.lineWidth = lineW;
-      [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(-head*0.04, s*head*0.18); ctx.lineTo(-head*0.62, s*head*0.11); ctx.stroke(); });
-      ctx.beginPath(); ctx.arc(-head*0.04, 0, head*0.18, -Math.PI/2, Math.PI/2); ctx.stroke();
+      [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(-head * 0.04, s * head * 0.18); ctx.lineTo(-head * 0.62, s * head * 0.11); ctx.stroke(); });
+      ctx.beginPath(); ctx.arc(-head * 0.04, 0, head * 0.18, -Math.PI / 2, Math.PI / 2); ctx.stroke();
     } else if (nem.kind === 'fungal') {
-      // Thin small spear, no knobs
       ctx.lineWidth = lineW * 0.85;
-      ctx.beginPath(); ctx.moveTo(-head*0.05, 0); ctx.lineTo(-head*0.46, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-head * 0.05, 0); ctx.lineTo(-head * 0.46, 0); ctx.stroke();
     } else if (nem.kind === 'root') {
-      // Thick spear + 3 round knobs at base
       ctx.lineWidth = lineW * 1.9;
-      ctx.beginPath(); ctx.moveTo(-head*0.04, 0); ctx.lineTo(-head*0.72, 0); ctx.stroke();
-      [-0.18, 0, 0.18].forEach(ky => { ctx.beginPath(); ctx.arc(-head*0.8, ky*head, head*0.11, 0, Math.PI*2); ctx.fill(); });
+      ctx.beginPath(); ctx.moveTo(-head * 0.04, 0); ctx.lineTo(-head * 0.72, 0); ctx.stroke();
+      [-0.18, 0, 0.18].forEach(ky => { ctx.beginPath(); ctx.arc(-head * 0.8, ky * head, head * 0.11, 0, Math.PI * 2); ctx.fill(); });
     } else if (nem.kind === 'predator') {
-      // Wide cup mouth + tooth
       ctx.fillStyle = 'rgba(62,47,23,0.35)';
-      ctx.beginPath(); ctx.ellipse(-head*0.36, 0, head*0.36, head*0.3, 0, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-head * 0.36, 0, head * 0.36, head * 0.3, 0, 0, Math.PI * 2); ctx.fill();
       ctx.lineWidth = lineW; ctx.stroke();
-      ctx.fillStyle = C.nemInk;
-      ctx.beginPath(); ctx.moveTo(-head*0.5, -head*0.2); ctx.lineTo(-head*0.16, -head*0.04); ctx.lineTo(-head*0.46, 0.02); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.beginPath(); ctx.moveTo(-head * 0.5, -head * 0.2); ctx.lineTo(-head * 0.16, -head * 0.04); ctx.lineTo(-head * 0.46, 0.02); ctx.closePath(); ctx.fill();
     }
+
+    // WHERE'S WALDO HAT — ONLY visible at 1000x on the target nematode!
+    if (showWaldoHat) {
+      ctx.save();
+      ctx.translate(-head * 0.18, -head * 0.55);
+      ctx.rotate(-0.18);
+      const hr = head * 0.56;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, hr, Math.PI, 0);
+      ctx.closePath();
+      ctx.clip();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(-hr, -hr, hr * 2, hr);
+      ctx.fillStyle = '#E11D48';
+      ctx.fillRect(-hr, -hr * 0.95, hr * 2, hr * 0.28);
+      ctx.fillRect(-hr, -hr * 0.42, hr * 2, hr * 0.26);
+      ctx.restore();
+      ctx.strokeStyle = '#7F1D1D'; ctx.lineWidth = Math.max(0.8, px(0.9));
+      ctx.beginPath(); ctx.arc(0, 0, hr, Math.PI, 0); ctx.closePath(); ctx.stroke();
+      ctx.fillStyle = '#DC2626';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-hr * 1.12, -hr * 0.14, hr * 2.24, hr * 0.34, hr * 0.14);
+      else ctx.rect(-hr * 1.12, -hr * 0.14, hr * 2.24, hr * 0.34);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#EF4444';
+      ctx.beginPath(); ctx.arc(0, -hr * 1.08, hr * 0.26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
-  function drawFlagellate(ctx, x, y, angle, time, len, pxPerUm) {
+  // Animated Flagellate with trailing flagella!
+  function drawFlagellate(ctx, x, y, angle, time, len, pxPerUm, mode) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
     const l = len;
-    ctx.strokeStyle = '#2F7D68'; ctx.lineWidth = Math.max(0.9, 1.2 / pxPerUm);
+    const strokeCol = mode === 'df' ? '#E8F7FF' : (mode === 'epi' ? '#4BFF6E' : '#246B58');
+    const bodyCol = mode === 'df' ? 'rgba(30,58,68,0.65)' : (mode === 'epi' ? 'rgba(57,255,20,0.42)' : 'rgba(182,228,208,0.92)');
+    const nucCol = mode === 'df' ? '#9BE7FF' : (mode === 'epi' ? '#A7FF9E' : '#3C8C74');
+
+    ctx.strokeStyle = strokeCol; ctx.lineWidth = Math.max(1.0, 1.3 / pxPerUm); ctx.lineCap = 'round';
     for (let w = 0; w < 2; w++) {
-      ctx.beginPath(); ctx.moveTo(l/2, 0);
+      ctx.beginPath(); ctx.moveTo(-l * 0.45, (w === 0 ? -1 : 1) * l * 0.08);
       for (let s = 1; s <= 12; s++) {
-        const fx = l/2 + s * l * 0.09;
-        const fy = Math.sin(s * 0.8 + time * 11 + w * 2) * l * 0.14 + (w === 0 ? 0 : s * l * 0.03);
+        const fx = -l * 0.45 - s * l * 0.095;
+        const fy = Math.sin(s * 0.78 - time * 12 + w * 2.1) * l * 0.15 + (w === 0 ? -1 : 1) * s * l * 0.025;
         ctx.lineTo(fx, fy);
       }
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(191,230,214,0.92)';
-    ctx.beginPath(); ctx.ellipse(0, 0, l/2, l*0.3, 0, 0, Math.PI*2); ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#4E9C86';
-    ctx.beginPath(); ctx.arc(-l*0.1, 0, l*0.12, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = bodyCol;
+    ctx.beginPath(); ctx.ellipse(0, 0, l * 0.5, l * 0.31, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = nucCol;
+    ctx.beginPath(); ctx.arc(l * 0.1, 0, l * 0.13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = mode === 'epi' ? '#D9FFD4' : 'rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.arc(-l * 0.16, -l * 0.07, l * 0.06, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-  }
-
-  function drawSoilBg(ctx, bits, time, pxPerUm) {
-    for (let i = 0; i < bits.length; i++) {
-      const b = bits[i];
-      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a);
-      if (b.t === 'sand') {
-        ctx.fillStyle = '#DCCB9E'; ctx.strokeStyle = '#8F7B4E'; ctx.lineWidth = Math.max(1.2, 1.0/pxPerUm);
-        ctx.beginPath();
-        for (let k = 0; k < 6; k++) {
-          const ang = (k/6)*Math.PI*2, r = b.s * (0.7 + 0.3 * Math.sin(k*3 + b.v));
-          k === 0 ? ctx.moveTo(Math.cos(ang)*r, Math.sin(ang)*r) : ctx.lineTo(Math.cos(ang)*r, Math.sin(ang)*r);
-        }
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-      } else if (b.t === 'org') {
-        ctx.fillStyle = '#6A4A2E';
-        ctx.beginPath(); ctx.ellipse(0, 0, b.s, b.s*0.52, 0, 0, Math.PI*2); ctx.fill();
-      } else if (b.t === 'hypha') {
-        ctx.strokeStyle = b.v % 2 === 0 ? '#7C8774' : '#6A421E'; ctx.lineWidth = Math.max(5, 2.6/pxPerUm); ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(-b.s, -b.s*0.12); ctx.quadraticCurveTo(0, b.s*0.18, b.s, -b.s*0.08); ctx.stroke();
-      } else {
-        ctx.fillStyle = 'rgba(95,113,106,0.55)';
-        ctx.beginPath(); ctx.arc(Math.sin(time*3 + b.v)*1.2, Math.cos(time*2.6 + b.v)*1.2, b.s, 0, Math.PI*2); ctx.fill();
-      }
-      ctx.restore();
-    }
   }
 
   function makeSoilBits(seed, halfUm, count) {
@@ -1609,11 +1690,86 @@ window.MicroscopeMiniGames = (function() {
     const bits = [];
     for (let i = 0; i < count; i++) {
       const r = rnd();
-      const t = r < 0.65 ? 'bact' : (r < 0.80 ? 'org' : (r < 0.92 ? 'sand' : 'hypha'));
-      const sz = t === 'bact' ? 2 + rnd()*2.5 : (t === 'hypha' ? 90 + rnd()*140 : 18 + rnd()*45);
-      bits.push({ x: (rnd()*2 - 1)*halfUm, y: (rnd()*2 - 1)*halfUm, a: rnd()*Math.PI*2, t, s: sz, v: Math.floor(rnd()*100) });
+      const t = r < 0.62 ? 'bact' : (r < 0.76 ? 'org' : (r < 0.87 ? 'sand' : (r < 0.96 ? 'hypha' : 'bubble')));
+      const sz = t === 'bact' ? 1.8 + rnd() * 2.2 : (t === 'hypha' ? 70 + rnd() * 140 : (t === 'bubble' ? 16 + rnd() * 28 : 16 + rnd() * 38));
+      bits.push({ x: (rnd() * 2 - 1) * halfUm, y: (rnd() * 2 - 1) * halfUm, a: rnd() * Math.PI * 2, t, s: sz, v: Math.floor(rnd() * 100) });
     }
     return bits;
+  }
+
+  function drawSoilBg(ctx, bits, time, pxPerUm, mode, stained) {
+    for (let i = 0; i < bits.length; i++) {
+      const b = bits[i];
+      if (b.t === 'sand') {
+        drawRockBit(ctx, b.x, b.y, b.s, b.a, b.v, pxPerUm, mode);
+      } else if (b.t === 'org') {
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a);
+        ctx.fillStyle = mode === 'df' ? 'rgba(30,40,42,0.5)' : (mode === 'epi' ? 'rgba(32,48,36,0.35)' : '#6A4A2E');
+        ctx.strokeStyle = mode === 'df' ? 'rgba(205,225,235,0.6)' : 'rgba(65,40,20,0.45)';
+        ctx.lineWidth = Math.max(0.9, 1.0 / pxPerUm);
+        ctx.beginPath(); ctx.ellipse(0, 0, b.s, b.s * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+        if (mode === 'df') ctx.stroke();
+        ctx.restore();
+      } else if (b.t === 'hypha') {
+        const x1 = b.x - Math.cos(b.a) * b.s * 0.5, y1 = b.y - Math.sin(b.a) * b.s * 0.5;
+        const x2 = b.x + Math.cos(b.a) * b.s * 0.5, y2 = b.y + Math.sin(b.a) * b.s * 0.5;
+        drawFungiStrand(ctx, x1, y1, x2, y2, b.v % 2 === 0 ? 7 : 5.5, b.v % 2 === 1, b.v % 5 === 0, pxPerUm, mode, stained && b.v % 3 === 0);
+      } else if (b.t === 'bubble') {
+        ctx.save(); ctx.translate(b.x, b.y);
+        ctx.strokeStyle = mode === 'df' ? 'rgba(240,250,255,0.95)' : (mode === 'epi' ? 'rgba(70,110,90,0.3)' : 'rgba(40,55,48,0.75)');
+        ctx.lineWidth = Math.max(1.6, 2.0 / pxPerUm);
+        ctx.beginPath(); ctx.arc(0, 0, b.s, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      } else {
+        const bx = b.x + Math.sin(time * 3.2 + b.v) * 1.4;
+        const by = b.y + Math.cos(time * 2.7 + b.v) * 1.4;
+        ctx.fillStyle = mode === 'df' ? 'rgba(235,248,255,0.9)' : (mode === 'epi' ? (stained ? '#39FF14' : 'rgba(90,255,120,0.75)') : 'rgba(85,105,96,0.58)');
+        ctx.beginPath(); ctx.arc(bx, by, b.s, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  function buildMazeProps(grid, cellSz, seed) {
+    let s = seed;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    const walls = [];
+    const R = grid.length, COLS = grid[0].length;
+    for (let r = 0; r < R; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const code = grid[r][c];
+        if (code === 0 || code === 2 || code === 8) continue;
+        const x0 = c * cellSz, y0 = r * cellSz;
+        const items = [];
+        const rockCount = code === 1 ? 4 : 2;
+        for (let i = 0; i < rockCount; i++) {
+          items.push({
+            kind: 'rock',
+            x: x0 + (0.2 + rnd() * 0.6) * cellSz,
+            y: y0 + (0.2 + rnd() * 0.6) * cellSz,
+            s: cellSz * (0.22 + rnd() * 0.16),
+            a: rnd() * Math.PI * 2,
+            v: Math.floor(rnd() * 100)
+          });
+        }
+        const strandCount = code === 1 ? 3 : 2;
+        for (let i = 0; i < strandCount; i++) {
+          const ang = rnd() * Math.PI;
+          const cx = x0 + (0.25 + rnd() * 0.5) * cellSz;
+          const cy = y0 + (0.25 + rnd() * 0.5) * cellSz;
+          const half = cellSz * (0.42 + rnd() * 0.22);
+          items.push({
+            kind: 'fungi',
+            x1: cx - Math.cos(ang) * half, y1: cy - Math.sin(ang) * half,
+            x2: cx + Math.cos(ang) * half, y2: cy + Math.sin(ang) * half,
+            thick: 6 + rnd() * 4.5,
+            dark: rnd() > 0.42,
+            spore: rnd() > 0.65
+          });
+        }
+        walls.push({ r, c, code, x0, y0, items });
+      }
+    }
+    return walls;
   }
 
   function launch(gameId, stage, setHud, addTickets, opts) {
@@ -1621,131 +1777,262 @@ window.MicroscopeMiniGames = (function() {
     const isNem = gameId === 'microscope_nematode';
     const isFlag = gameId === 'microscope_flagellate';
     const isMaze = gameId === 'microscope_maze';
+    const isSim = gameId === 'microscope_simulator';
 
     const titleMap = {
-      microscope_nematode: '🔬 FIND THE NEMATODE',
-      microscope_flagellate: '🔬 CATCH THE FLAGELLATE',
-      microscope_maze: '🔬 THE MAZE GAME'
+      microscope_nematode: '🔬 Find the Nematode',
+      microscope_flagellate: '🔬 Catch the Flagellate',
+      microscope_maze: '🔬 The Soil Maze',
+      microscope_simulator: "🔬 Dr. Dirt's Microscope Simulator"
     };
 
     stage.innerHTML = `
-      <div style="width:100%;height:100%;background:${C.bg};color:${C.text};display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 10px 10px;overflow:hidden;">
-        <div id="ms-banner" style="width:100%;max-width:560px;background:${C.panel};border:1.5px solid #2E8B57;border-radius:12px;padding:7px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div>
-            <div id="ms-prompt" style="color:${C.accent};font-weight:800;font-size:13px;">${titleMap[gameId]}</div>
-            <div id="ms-sub" style="color:${C.muted};font-size:11px;">Loading slide...</div>
+      <div style="width:100%;height:100%;background:${C.bg};color:${C.text};display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 8px 8px;overflow:hidden;user-select:none;-webkit-user-select:none;font-family:system-ui,-apple-system,sans-serif;">
+        <div style="width:100%;max-width:540px;background:${C.panel};border:1.5px solid ${C.border};border-radius:12px;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div style="min-width:0;flex:1;">
+            <div id="ms-prompt" style="color:${C.accent};font-weight:800;font-size:13px;line-height:1.2;">${titleMap[gameId] || '🔬 Microscope'}</div>
+            <div id="ms-sub" style="color:${C.muted};font-size:11px;line-height:1.25;margin-top:1px;">Loading slide...</div>
           </div>
-          <div style="display:flex;gap:6px;align-items:center;" id="ms-lens-bar">
-            ${isNem ? `<button class="mode-pill active" id="ms-l100" style="padding:4px 10px;">100x</button><button class="mode-pill" id="ms-l400" style="padding:4px 10px;">400x</button>` : ''}
-            <span id="ms-timer" style="font-family:monospace;font-weight:900;color:${C.leaf};font-size:14px;">0.0s</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;" id="ms-top-right">
+            ${isMaze ? `<button id="ms-lv-prev" style="background:${C.panelLight};color:${C.text};border:1px solid ${C.border};border-radius:7px;padding:3px 7px;font-weight:800;font-size:11px;cursor:pointer;">◀</button><span id="ms-lv-lbl" style="font-size:11px;font-weight:800;color:${C.leaf};">Lv 1/6</span><button id="ms-lv-next" style="background:${C.panelLight};color:${C.text};border:1px solid ${C.border};border-radius:7px;padding:3px 7px;font-weight:800;font-size:11px;cursor:pointer;">▶</button>` : ''}
+            ${isSim ? `<select id="ms-sample" style="background:${C.panelLight};color:${C.text};border:1px solid ${C.border};border-radius:7px;padding:3px 6px;font-size:11px;font-weight:700;"><option value="compost">Finished compost</option><option value="garden">Healthy garden</option><option value="compacted">Wet compacted</option><option value="sandy">Sandy beach</option></select>` : ''}
+            <span id="ms-timer" style="font-family:monospace;font-weight:900;color:${C.leaf};font-size:13px;min-width:40px;text-align:right;">0.0s</span>
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex:1;min-height:0;width:100%;">
-          <div style="position:relative;padding:8px;border-radius:50%;background:#050807;box-shadow:0 8px 26px rgba(0,0,0,0.65);">
-            <canvas id="ms-eye" width="320" height="320" style="display:block;border-radius:50%;touch-action:none;"></canvas>
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:0;width:100%;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+            <canvas id="ms-fine" width="28" height="106" style="cursor:ns-resize;touch-action:none;"></canvas>
+            <span style="font-size:10px;color:${C.muted};font-weight:700;">Fine</span>
           </div>
-          ${isNem ? `
-          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
-            <canvas id="ms-focus" width="38" height="140" style="cursor:ns-resize;touch-action:none;"></canvas>
+          <div style="position:relative;padding:6px;border-radius:50%;background:#050807;box-shadow:0 8px 24px rgba(0,0,0,0.7);">
+            <canvas id="ms-eye" width="260" height="260" style="display:block;border-radius:50%;touch-action:none;"></canvas>
+            <div id="ms-sharp-pill" style="position:absolute;left:-6px;top:50%;transform:translateY(-50%);background:#173C2B;border:1px solid #6EEB7E;color:#6EEB7E;font-size:9px;font-weight:800;padding:2px 6px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity 0.15s;">Sharp</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+            <canvas id="ms-focus" width="34" height="130" style="cursor:ns-resize;touch-action:none;"></canvas>
             <span style="font-size:10px;color:${C.muted};font-weight:700;">Focus</span>
-          </div>` : ''}
+          </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;max-width:340px;">
-          <canvas id="ms-wy" width="210" height="28" style="cursor:ew-resize;touch-action:none;"></canvas>
-          <span style="font-size:10px;color:${C.muted};font-weight:700;">Slide up / down</span>
-          <canvas id="ms-wx" width="210" height="28" style="cursor:ew-resize;touch-action:none;"></canvas>
-          <span style="font-size:10px;color:${C.muted};font-weight:700;">Slide left / right</span>
+        <div style="width:100%;max-width:440px;display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0;">
+          <div style="display:flex;flex-direction:column;align-items:center;background:${C.panel};border:1px solid ${C.border};border-radius:16px;padding:3px 6px;gap:2px;">
+            <button id="ms-spd-up" style="background:none;border:none;color:${C.text};font-size:15px;font-weight:900;cursor:pointer;padding:0 4px;line-height:1;">+</button>
+            <span id="ms-spd-lbl" style="font-size:10px;font-weight:800;color:${C.leaf};">1x</span>
+            <button id="ms-spd-dn" style="background:none;border:none;color:${C.text};font-size:15px;font-weight:900;cursor:pointer;padding:0 4px;line-height:1;">−</button>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;max-width:230px;">
+            <canvas id="ms-wy" width="210" height="24" style="cursor:ew-resize;touch-action:none;width:100%;height:24px;"></canvas>
+            <span style="font-size:10px;color:${C.muted};font-weight:700;">Slide up / down</span>
+            <canvas id="ms-wx" width="210" height="24" style="cursor:ew-resize;touch-action:none;width:100%;height:24px;"></canvas>
+            <span style="font-size:10px;color:${C.muted};font-weight:700;">Slide left / right</span>
+          </div>
+          ${isSim ? `<canvas id="ms-map" width="58" height="58" style="border-radius:8px;border:1.5px solid ${C.border};background:${C.slideLight};"></canvas>` : `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:46px;"><div id="ms-light-dot" style="width:26px;height:26px;border-radius:50%;background:#FFD166;box-shadow:0 0 10px #FFD166;border:2px solid #2A5946;"></div><span id="ms-light-lbl" style="font-size:9px;color:${C.muted};font-weight:700;">Bright</span></div>`}
+        </div>
+
+        <div style="width:100%;max-width:460px;background:${C.panel};border:1px solid ${C.border};border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;gap:5px;">
+          <div style="display:flex;align-items:center;justify-content:space-around;gap:6px;">
+            <button id="ms-lamp" style="display:flex;align-items:center;gap:5px;background:${C.panelLight};border:1.5px solid ${C.accent};border-radius:8px;padding:4px 8px;color:${C.text};font-size:11px;font-weight:800;cursor:pointer;">
+              <span id="ms-lamp-sq" style="width:12px;height:14px;border-radius:3px;background:${C.accent};display:inline-block;"></span> Lamp
+            </button>
+            <button id="ms-df" style="display:flex;align-items:center;gap:5px;background:#0F241C;border:1.5px solid ${C.border};border-radius:999px;padding:4px 10px;color:${C.text};font-size:11px;font-weight:800;cursor:pointer;">
+              <span id="ms-df-lbl">Condenser: BF</span>
+            </button>
+            <button id="ms-epi" style="display:flex;align-items:center;gap:5px;background:#0F241C;border:1.5px solid ${C.border};border-radius:8px;padding:4px 8px;color:${C.text};font-size:11px;font-weight:800;cursor:pointer;">
+              <span id="ms-epi-sq" style="width:12px;height:12px;border-radius:3px;background:#334155;display:inline-block;"></span> Epi
+            </button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;">
+            <button id="ms-l100" style="padding:4px 12px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid ${C.leaf};background:#1F5B45;color:${C.text};">✓ 100x</button>
+            <button id="ms-l400" style="padding:4px 12px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid ${C.border};background:#0F241C;color:${C.muted};">400x</button>
+            <button id="ms-l1000" style="padding:4px 12px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid ${C.border};background:#0F241C;color:${C.muted};">1000x</button>
+            ${isSim ? `<button id="ms-grid" style="padding:4px 8px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;border:1.5px solid ${C.border};background:#0F241C;color:${C.muted};">Grid</button><button id="ms-stain" style="padding:4px 8px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;border:1.5px solid ${C.border};background:#0F241C;color:${C.muted};">Stain</button>` : ''}
+          </div>
         </div>
       </div>`;
 
     const eye = stage.querySelector('#ms-eye');
     const ectx = eye.getContext('2d');
     const wyC = stage.querySelector('#ms-wy'), wxC = stage.querySelector('#ms-wx');
-    const focC = stage.querySelector('#ms-focus');
+    const focC = stage.querySelector('#ms-focus'), fineC = stage.querySelector('#ms-fine');
+    const mapC = stage.querySelector('#ms-map');
     const promptEl = stage.querySelector('#ms-prompt'), subEl = stage.querySelector('#ms-sub'), timerEl = stage.querySelector('#ms-timer');
+    const sharpPill = stage.querySelector('#ms-sharp-pill');
 
-    // Fit eyepiece cleanly on phones & tablets
     const fitEye = () => {
-      const avail = Math.min(stage.clientWidth - (isNem ? 84 : 36), stage.clientHeight - 178, 360);
-      const sz = Math.max(190, Math.floor(avail));
+      const avail = Math.min(stage.clientWidth - 96, stage.clientHeight - 245, 290);
+      const sz = Math.max(165, Math.floor(avail));
       eye.width = sz; eye.height = sz; eye.style.width = sz + 'px'; eye.style.height = sz + 'px';
     };
     fitEye();
 
     let t = 0, elapsed = 0, won = false, rafId = null;
-    let cx = 0, cy = 0, lens = isNem ? 100 : 400;
-    let focusVal = 0.25, focusTargets = { 100: 0.56, 400: 0.72 };
+    let cx = 0, cy = 0, lens = isFlag ? 400 : 100;
+    let focusVal = 0.56, focusTargets = { 100: 0.56, 400: 0.72, 1000: 0.84 };
+    if (isNem) focusVal = 0.30;
+    let lampOn = true, darkfield = false, epiOn = false, showGrid = false, stained = false;
+    const speedSteps = [0.5, 1, 2, 4];
+    let speedIdx = 1;
     const halfUm = 1200;
-    const soilBits = makeSoilBits(7711, halfUm, isMaze ? 120 : 280);
+    let soilBits = makeSoilBits(7711, halfUm, isMaze ? 90 : 320);
 
-    // ---- GAME 1: FIND THE NEMATODE ----
+    function currentMode() {
+      if (!lampOn && !epiOn) return 'off';
+      if (epiOn && !lampOn) return 'epi';
+      if (epiOn && lampOn && !darkfield) return 'epi_wash';
+      if (darkfield && lampOn) return 'df';
+      return 'bf';
+    }
+
+    const b100 = stage.querySelector('#ms-l100'), b400 = stage.querySelector('#ms-l400'), b1000 = stage.querySelector('#ms-l1000');
+    const bLamp = stage.querySelector('#ms-lamp'), bDf = stage.querySelector('#ms-df'), bEpi = stage.querySelector('#ms-epi');
+    const lampSq = stage.querySelector('#ms-lamp-sq'), dfLbl = stage.querySelector('#ms-df-lbl'), epiSq = stage.querySelector('#ms-epi-sq');
+    const lightDot = stage.querySelector('#ms-light-dot'), lightLbl = stage.querySelector('#ms-light-lbl');
+
+    function syncControlsUI() {
+      [[100, b100], [400, b400], [1000, b1000]].forEach(([val, btn]) => {
+        const active = lens === val;
+        btn.textContent = (active ? '✓ ' : '') + val + 'x';
+        btn.style.background = active ? '#1F5B45' : '#0F241C';
+        btn.style.borderColor = active ? C.leaf : C.border;
+        btn.style.color = active ? C.text : C.muted;
+      });
+      bLamp.style.borderColor = lampOn ? C.accent : C.border;
+      bLamp.style.background = lampOn ? C.panelLight : '#0F241C';
+      lampSq.style.background = lampOn ? C.accent : '#334155';
+      dfLbl.textContent = darkfield ? 'Condenser: DF' : 'Condenser: BF';
+      bDf.style.borderColor = darkfield ? '#38BDF8' : C.border;
+      bDf.style.background = darkfield ? '#153A4A' : '#0F241C';
+      bEpi.style.borderColor = epiOn ? '#39FF14' : C.border;
+      bEpi.style.background = epiOn ? '#123A24' : '#0F241C';
+      epiSq.style.background = epiOn ? '#38BDF8' : '#334155';
+      if (lightDot && lightLbl) {
+        const m = currentMode();
+        if (m === 'epi') { lightDot.style.background = '#38BDF8'; lightDot.style.boxShadow = '0 0 10px #38BDF8'; lightLbl.textContent = 'Epi'; }
+        else if (m === 'df') { lightDot.style.background = '#E2F1F8'; lightDot.style.boxShadow = '0 0 10px #E2F1F8'; lightLbl.textContent = 'Darkfield'; }
+        else if (m === 'off') { lightDot.style.background = '#1E293B'; lightDot.style.boxShadow = 'none'; lightLbl.textContent = 'Off'; }
+        else { lightDot.style.background = '#FFD166'; lightDot.style.boxShadow = '0 0 10px #FFD166'; lightLbl.textContent = m === 'epi_wash' ? 'BF+Epi' : 'Bright'; }
+      }
+      stage.querySelector('#ms-spd-lbl').textContent = speedSteps[speedIdx] + 'x';
+    }
+
+    const setLens = v => {
+      lens = v;
+      if (isMaze || isFlag) focusVal = focusTargets[lens];
+      syncControlsUI();
+    };
+    b100.onclick = () => setLens(100);
+    b400.onclick = () => setLens(400);
+    b1000.onclick = () => setLens(1000);
+    bLamp.onclick = () => { lampOn = !lampOn; syncControlsUI(); };
+    bDf.onclick = () => { darkfield = !darkfield; syncControlsUI(); };
+    bEpi.onclick = () => { epiOn = !epiOn; syncControlsUI(); };
+    stage.querySelector('#ms-spd-up').onclick = () => { speedIdx = Math.min(speedSteps.length - 1, speedIdx + 1); syncControlsUI(); };
+    stage.querySelector('#ms-spd-dn').onclick = () => { speedIdx = Math.max(0, speedIdx - 1); syncControlsUI(); };
+
+    if (isSim) {
+      const bGrid = stage.querySelector('#ms-grid'), bStain = stage.querySelector('#ms-stain');
+      bGrid.onclick = () => { showGrid = !showGrid; bGrid.style.borderColor = showGrid ? C.leaf : C.border; bGrid.style.color = showGrid ? C.text : C.muted; };
+      bStain.onclick = () => { stained = !stained; bStain.style.borderColor = stained ? '#39FF14' : C.border; bStain.style.color = stained ? '#39FF14' : C.muted; };
+      stage.querySelector('#ms-sample').onchange = e => {
+        const seeds = { compost: 7711, garden: 4219, compacted: 9012, sandy: 1337 };
+        const counts = { compost: 360, garden: 300, compacted: 240, sandy: 200 };
+        soilBits = makeSoilBits(seeds[e.target.value] || 7711, halfUm, counts[e.target.value] || 300);
+        subEl.textContent = `Loaded ${e.target.options[e.target.selectedIndex].text}. Roll Slide wheels & Focus!`;
+      };
+    }
+
     const NEM_SPECIES = [
-      { kind: 'bacterial', name: 'Bacteria-eating nematode', clue: 'Open tube mouth, no spear' },
-      { kind: 'fungal',    name: 'Fungus-eating nematode',   clue: 'Thin, small spear (no knobs)' },
-      { kind: 'root',      name: 'Root-eating nematode',     clue: 'Thick spear with 3 round knobs' },
-      { kind: 'predator',  name: 'Predatory nematode',       clue: 'Wide cup mouth with a tooth' }
+      { kind: 'bacterial', name: 'Bacteria-eating nematode', clue: 'Open tube mouth' },
+      { kind: 'fungal',    name: 'Fungus-eating nematode',   clue: 'Thin small spear' },
+      { kind: 'root',      name: 'Root-eating nematode',     clue: 'Thick spear + 3 knobs' },
+      { kind: 'predator',  name: 'Predatory nematode',       clue: 'Wide cup mouth + tooth' }
     ];
     let targetSpecies = NEM_SPECIES[Math.floor(Math.random() * NEM_SPECIES.length)];
     const nematodes = [];
-    if (isNem) {
-      promptEl.textContent = `🎯 Find: ${targetSpecies.name}`;
-      subEl.textContent = `Clue: ${targetSpecies.clue} — Zoom to 400x & focus to check its mouth!`;
+    if (isNem || isSim) {
       const kinds = ['bacterial', 'fungal', 'root', 'predator', 'bacterial', 'fungal', 'root', 'predator'];
+      const targetIdx = isNem ? kinds.indexOf(targetSpecies.kind) : -1;
       kinds.forEach((k, i) => {
         const ang = (i / kinds.length) * Math.PI * 2 + 0.3;
-        const dist = 280 + (i % 3) * 260;
+        const dist = 240 + (i % 3) * 240;
         nematodes.push({
-          id: i, kind: k,
+          id: i, kind: k, isTarget: i === targetIdx,
           x: Math.cos(ang) * dist, y: Math.sin(ang) * dist,
           angle: Math.random() * Math.PI * 2,
-          len: k === 'predator' ? 460 : 340, w: k === 'predator' ? 26 : 19,
-          phase: i * 1.4, vx: (Math.random()-0.5)*16, vy: (Math.random()-0.5)*16
+          len: k === 'predator' ? 420 : 320, w: k === 'predator' ? 24 : 18,
+          phase: i * 1.4, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14
         });
       });
-      const b100 = stage.querySelector('#ms-l100'), b400 = stage.querySelector('#ms-l400');
-      b100.onclick = () => { lens = 100; b100.classList.add('active'); b400.classList.remove('active'); window.ArcadeAudio.clack(); };
-      b400.onclick = () => { lens = 400; b400.classList.add('active'); b100.classList.remove('active'); window.ArcadeAudio.clack(); };
-      bindWheel(focC, true, rad => { focusVal = Math.max(0, Math.min(1, focusVal + rad / (Math.PI * 3.5))); });
+      if (isNem) {
+        promptEl.textContent = `🎯 Find: ${targetSpecies.name}`;
+        subEl.textContent = `Scan at 100x/400x, then zoom to 1000x — the right one wears a Where's Waldo hat!`;
+      } else {
+        promptEl.textContent = "🔬 Dr. Dirt's Microscope Simulator";
+        subEl.textContent = 'Use Slide wheels, Focus/Fine, 100x-1000x, DF & Epi. Tap microbes to inspect!';
+      }
     }
 
-    // ---- GAME 2: CATCH THE FLAGELLATE ----
-    let flag = { x: 0, y: 0, vx: 115, vy: 85, angle: 0, turnT: 0 }, catchProg = 0;
+    let flag = { x: 0, y: 0, vx: 110, vy: 82, angle: 0, turnT: 0 }, catchProg = 0;
     if (isFlag) {
       promptEl.textContent = '🦠 Catch the Flagellate!';
-      subEl.textContent = 'Keep it inside the eyepiece — center circle fills the green ring 2.5x faster!';
+      subEl.textContent = '100x = snail pace • 400x = normal • 1000x = super fast lock!';
     }
 
-    // ---- GAME 3: THE MAZE GAME ----
-    // Grid maze: 11 cols x 7 rows; player starts center-left, races to right exit gate!
-    const MAZE_COLS = 11, MAZE_ROWS = 7, CELL = 120;
-    // 1 = wall, 0 = open path, 2 = goal
-    const MAZE_GRID = [
-      [1,1,1,1,1,1,1,1,1,1,1],
-      [1,0,0,0,1,0,0,0,0,0,1],
-      [1,0,1,0,1,0,1,1,1,0,1],
-      [1,0,1,0,0,0,1,0,0,2,1],
-      [1,0,1,1,1,0,1,0,1,1,1],
-      [1,0,0,0,0,0,0,0,0,0,1],
-      [1,1,1,1,1,1,1,1,1,1,1]
-    ];
-    let mpx = 1.5 * CELL, mpy = 3.5 * CELL; // Start left-center, race to right!
+    const CELL = 120;
+    let mazeLvIdx = 0, mazeGrid = null, mazeProps = [], mpx = 0, mpy = 0, mAngle = 0;
+
+    function loadMazeLevel(idx) {
+      mazeLvIdx = (idx + MAZE_LEVELS.length) % MAZE_LEVELS.length;
+      const lv = MAZE_LEVELS[mazeLvIdx];
+      mazeGrid = lv.grid;
+      mazeProps = buildMazeProps(mazeGrid, CELL, 3100 + mazeLvIdx * 97);
+      won = false; elapsed = 0;
+      for (let r = 0; r < mazeGrid.length; r++) {
+        for (let c = 0; c < mazeGrid[0].length; c++) {
+          if (mazeGrid[r][c] === 8) { mpx = (c + 0.5) * CELL; mpy = (r + 0.5) * CELL; }
+        }
+      }
+      cx = mpx; cy = mpy; mAngle = 0;
+      lens = 100; focusVal = focusTargets[100];
+      lampOn = true; darkfield = false; epiOn = false;
+      promptEl.textContent = `🏁 ${lv.name}`;
+      subEl.textContent = lv.hint;
+      const lbl = stage.querySelector('#ms-lv-lbl');
+      if (lbl) lbl.textContent = `Lv ${mazeLvIdx + 1}/${MAZE_LEVELS.length}`;
+      syncControlsUI();
+    }
     if (isMaze) {
-      promptEl.textContent = '🏁 Microscope Slide Maze!';
-      subEl.textContent = 'Use the Slide Up/Down & Left/Right wheels (or arrows) to race to the right gate!';
-      cx = mpx; cy = mpy;
+      loadMazeLevel(0);
+      stage.querySelector('#ms-lv-prev').onclick = () => loadMazeLevel(mazeLvIdx - 1);
+      stage.querySelector('#ms-lv-next').onclick = () => loadMazeLevel(mazeLvIdx + 1);
+    }
+
+    syncControlsUI();
+
+    function cellPassable(code) {
+      if (code === 0 || code === 2 || code === 8) return true;
+      if (code === 3) return lens >= 400;
+      if (code === 4) return lens >= 1000;
+      if (code === 6) return darkfield && lampOn;
+      if (code === 7) return epiOn && !lampOn;
+      return false;
     }
 
     function moveSlide(dxUm, dyUm) {
       if (won) return;
+      const mult = speedSteps[speedIdx];
+      dxUm *= mult; dyUm *= mult;
       if (isMaze) {
+        if (Math.hypot(dxUm, dyUm) > 0.4) mAngle = Math.atan2(dyUm, dxUm);
+        const r = lens === 1000 ? 11 : (lens === 400 ? 14 : 18);
+        const R = mazeGrid.length, COLS = mazeGrid[0].length;
         const tryMove = (nx, ny) => {
-          const r = 24;
-          const pts = [[nx-r,ny-r],[nx+r,ny-r],[nx-r,ny+r],[nx+r,ny+r]];
+          const pts = [[nx - r, ny - r], [nx + r, ny - r], [nx - r, ny + r], [nx + r, ny + r]];
           for (const [px, py] of pts) {
             const c = Math.floor(px / CELL), rw = Math.floor(py / CELL);
-            if (rw < 0 || rw >= MAZE_ROWS || c < 0 || c >= MAZE_COLS || MAZE_GRID[rw][c] === 1) return false;
+            if (rw < 0 || rw >= R || c < 0 || c >= COLS) return false;
+            if (!cellPassable(mazeGrid[rw][c])) return false;
           }
           return true;
         };
@@ -1753,11 +2040,16 @@ window.MicroscopeMiniGames = (function() {
         if (tryMove(mpx, mpy + dyUm)) mpy += dyUm;
         cx = mpx; cy = mpy;
         const gc = Math.floor(mpx / CELL), gr = Math.floor(mpy / CELL);
-        if (MAZE_GRID[gr] && MAZE_GRID[gr][gc] === 2) {
+        if (mazeGrid[gr] && mazeGrid[gr][gc] === 2) {
           won = true;
-          const tix = Math.max(25, Math.round(70 - elapsed));
-          addTickets(tix); window.ArcadeAudio.win();
-          if (opts && opts.showWinBanner) opts.showWinBanner('🏁 MAZE COMPLETE!', `Finished in ${elapsed.toFixed(1)}s • +${tix} 🎟️!`);
+          const tix = Math.max(25, Math.round(70 + mazeLvIdx * 15 - elapsed * 0.6));
+          addTickets(tix);
+          if (mazeLvIdx < MAZE_LEVELS.length - 1) {
+            subEl.textContent = `🎉 Cleared in ${elapsed.toFixed(1)}s (+${tix} 🎟️)! Tap ▶ for Level ${mazeLvIdx + 2}!`;
+            if (opts && opts.showWinBanner) opts.showWinBanner(`🏁 LEVEL ${mazeLvIdx + 1} COMPLETE!`, `Finished in ${elapsed.toFixed(1)}s • +${tix} 🎟️! Tap ▶ for next level.`);
+          } else {
+            if (opts && opts.showWinBanner) opts.showWinBanner('🏆 ALL 6 SOIL MAZES CLEARED!', `Master Microbiologist in ${elapsed.toFixed(1)}s • +${tix} 🎟️!`);
+          }
         }
       } else {
         cx = Math.max(-halfUm, Math.min(halfUm, cx + dxUm));
@@ -1765,73 +2057,74 @@ window.MicroscopeMiniGames = (function() {
       }
     }
 
-    const fieldRad = () => isMaze ? 320 : (lens === 100 ? 900 : 225);
-    bindWheel(wyC, false, rad => moveSlide(0, rad * fieldRad() * 0.48));
-    bindWheel(wxC, false, rad => moveSlide(rad * fieldRad() * 0.48, 0));
+    const fieldRad = () => {
+      if (isMaze) return lens === 100 ? 440 : (lens === 400 ? 190 : 105);
+      return lens === 100 ? 900 : (lens === 400 ? 250 : 105);
+    };
 
-    // Also allow direct touch/mouse drag on eyepiece + keyboard arrows for super-smooth play
-    let eDrag = { active: false, pid: null, lx: 0, ly: 0, moved: 0 };
+    // SLIDE CONTROLS ONLY (No arrows, no finger-drag in the field of view!)
+    bindWheel(wyC, false, rad => moveSlide(0, rad * fieldRad() * 0.46));
+    bindWheel(wxC, false, rad => moveSlide(rad * fieldRad() * 0.46, 0));
+    bindWheel(focC, true, rad => { focusVal = Math.max(0, Math.min(1, focusVal + rad / (Math.PI * 3.2))); });
+    bindWheel(fineC, true, rad => { focusVal = Math.max(0, Math.min(1, focusVal + rad / (Math.PI * 16))); });
+
+    // Eyepiece TAP ONLY (no dragging!)
     eye.addEventListener('pointerdown', e => {
-      e.preventDefault(); eDrag = { active: true, pid: e.pointerId, lx: e.clientX, ly: e.clientY, moved: 0 };
-      try { eye.setPointerCapture(e.pointerId); } catch(_) {}
-    });
-    eye.addEventListener('pointermove', e => {
-      if (!eDrag.active || e.pointerId !== eDrag.pid) return;
-      const dx = e.clientX - eDrag.lx, dy = e.clientY - eDrag.ly;
-      eDrag.moved += Math.hypot(dx, dy); eDrag.lx = e.clientX; eDrag.ly = e.clientY;
+      e.preventDefault();
+      if (!isNem && !isSim) return;
+      if (won) return;
+      const rect = eye.getBoundingClientRect();
+      const lx = e.clientX - rect.left, ly = e.clientY - rect.top;
       const pxPerUm = (eye.width / 2) / fieldRad();
-      if (isMaze) moveSlide(dx / pxPerUm, dy / pxPerUm);
-      else moveSlide(-dx / pxPerUm, -dy / pxPerUm);
-    });
-    eye.addEventListener('pointerup', e => {
-      if (!eDrag.active || e.pointerId !== eDrag.pid) return;
-      eDrag.active = false;
-      if (isNem && !won && eDrag.moved < 14) {
-        const rect = eye.getBoundingClientRect();
-        const lx = e.clientX - rect.left, ly = e.clientY - rect.top;
-        const pxPerUm = (eye.width / 2) / fieldRad();
-        const sx = cx + (lx - eye.width / 2) / pxPerUm;
-        const sy = cy + (ly - eye.height / 2) / pxPerUm;
-        const sharp = Math.abs(focusVal - focusTargets[lens]) < 0.085;
-        if (!sharp) { subEl.textContent = 'Too blurry! Roll the Focus wheel on the right until sharp.'; window.ArcadeAudio.clack(); return; }
-        if (lens !== 400) { subEl.textContent = 'Too zoomed out to verify mouthparts — switch to 400x!'; window.ArcadeAudio.clack(); return; }
-        let hit = null, bestD = 110;
+      const sx = cx + (lx - eye.width / 2) / pxPerUm;
+      const sy = cy + (ly - eye.height / 2) / pxPerUm;
+      const sharp = Math.abs(focusVal - focusTargets[lens]) < 0.085;
+
+      if (isSim) {
         for (const n of nematodes) {
-          const d = Math.hypot(sx - n.x, sy - n.y);
-          if (d < bestD) { bestD = d; hit = n; }
+          if (Math.hypot(sx - n.x, sy - n.y) < 95) {
+            const info = NEM_SPECIES.find(s => s.kind === n.kind);
+            subEl.textContent = `🔬 ${info.name} (${info.clue}) at ${lens}x.`;
+            return;
+          }
         }
-        if (!hit) { subEl.textContent = 'Tap directly on a nematode head or body!'; return; }
-        if (hit.kind === targetSpecies.kind) {
-          won = true;
-          const tix = Math.max(30, Math.round(75 - elapsed * 0.8));
-          addTickets(tix); window.ArcadeAudio.win();
-          if (opts && opts.showWinBanner) opts.showWinBanner('🔬 TARGET IDENTIFIED!', `Found the ${targetSpecies.name} in ${elapsed.toFixed(1)}s • +${tix} 🎟️!`);
-        } else {
-          const foundInfo = NEM_SPECIES.find(s => s.kind === hit.kind);
-          subEl.textContent = `Not that one — that's a ${foundInfo.name} (${foundInfo.clue}). Keep looking!`;
-          window.ArcadeAudio.lose();
+        subEl.textContent = `Slide (${Math.round(sx)}, ${Math.round(sy)}) µm • ${lens}x • ${currentMode().toUpperCase()}`;
+        return;
+      }
+
+      if (!sharp) { subEl.textContent = 'Too blurry! Roll the Focus / Fine wheel until Sharp.'; return; }
+      let hit = null, bestD = 120;
+      for (const n of nematodes) {
+        const d = Math.hypot(sx - n.x, sy - n.y);
+        if (d < bestD) { bestD = d; hit = n; }
+      }
+      if (!hit) { subEl.textContent = 'Tap directly on a nematode to check it!'; return; }
+      if (hit.isTarget) {
+        if (lens !== 1000) {
+          subEl.textContent = `Looks right! Zoom to 1000x & focus to confirm the Where's Waldo hat!`;
+          return;
         }
+        won = true;
+        const tix = Math.max(35, Math.round(85 - elapsed * 0.7));
+        addTickets(tix);
+        if (opts && opts.showWinBanner) opts.showWinBanner('🎩 WALDO NEMATODE FOUND!', `Spotted the ${targetSpecies.name} at 1000x in ${elapsed.toFixed(1)}s • +${tix} 🎟️!`);
+      } else {
+        const foundInfo = NEM_SPECIES.find(s => s.kind === hit.kind);
+        subEl.textContent = `Not the Waldo one — that's a ${foundInfo.name} (${foundInfo.clue}). Keep looking!`;
       }
     });
-
-    const mKeys = {};
-    const onKD = e => { mKeys[e.code] = true; };
-    const onKU = e => { mKeys[e.code] = false; };
-    window.addEventListener('keydown', onKD); window.addEventListener('keyup', onKU);
 
     let lastNow = performance.now();
     function loop(now) {
       rafId = requestAnimationFrame(loop);
       const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
+      const mode = currentMode();
+      const sharp = Math.abs(focusVal - focusTargets[lens]) < 0.065;
+      sharpPill.style.opacity = sharp ? '1' : '0';
+
       if (!won && !window.ArcadePaused) {
         t += dt; elapsed += dt;
-        const kSpd = (isMaze ? 240 : fieldRad() * 1.1) * dt;
-        if (mKeys['ArrowLeft'] || mKeys['KeyA']) moveSlide(-kSpd, 0);
-        if (mKeys['ArrowRight'] || mKeys['KeyD']) moveSlide(kSpd, 0);
-        if (mKeys['ArrowUp'] || mKeys['KeyW']) moveSlide(0, -kSpd);
-        if (mKeys['ArrowDown'] || mKeys['KeyS']) moveSlide(0, kSpd);
-
-        if (isNem) {
+        if (isNem || isSim) {
           nematodes.forEach(n => {
             n.x += n.vx * dt; n.y += n.vy * dt;
             if (Math.abs(n.x) > halfUm - 120) n.vx *= -1;
@@ -1841,96 +2134,207 @@ window.MicroscopeMiniGames = (function() {
           flag.turnT -= dt;
           if (flag.turnT <= 0) {
             flag.turnT = 0.45 + Math.random() * 0.75;
-            const spd = 115 + Math.random() * 95;
+            const spd = 105 + Math.random() * 90;
             const ang = Math.atan2(flag.vy, flag.vx) + (Math.random() - 0.5) * 2.1;
             flag.vx = Math.cos(ang) * spd; flag.vy = Math.sin(ang) * spd;
           }
-          flag.x += flag.vx * dt + Math.sin(t * 17) * 1.8;
-          flag.y += flag.vy * dt + Math.cos(t * 13) * 1.8;
-          if (Math.abs(flag.x) > halfUm - 80) { flag.x = Math.sign(flag.x)*(halfUm - 80); flag.vx *= -1; }
-          if (Math.abs(flag.y) > halfUm - 80) { flag.y = Math.sign(flag.y)*(halfUm - 80); flag.vy *= -1; }
+          flag.x += flag.vx * dt + Math.sin(t * 17) * 1.6;
+          flag.y += flag.vy * dt + Math.cos(t * 13) * 1.6;
+          if (Math.abs(flag.x) > halfUm - 80) { flag.x = Math.sign(flag.x) * (halfUm - 80); flag.vx *= -1; }
+          if (Math.abs(flag.y) > halfUm - 80) { flag.y = Math.sign(flag.y) * (halfUm - 80); flag.vy *= -1; }
           flag.angle = Math.atan2(flag.vy, flag.vx);
 
           const d = Math.hypot(flag.x - cx, flag.y - cy);
           const fR = fieldRad();
-          if (d < fR * 0.34) catchProg = Math.min(100, catchProg + dt * 24);      // Inner circle: 2.5x faster!
-          else if (d < fR * 0.94) catchProg = Math.min(100, catchProg + dt * 9.5); // Outer FOV
+          const outerRate = lens === 100 ? 2.0 : (lens === 400 ? 9.5 : 28.0);
+          const innerRate = lens === 100 ? 3.8 : (lens === 400 ? 22.0 : 56.0);
+          if (d < fR * 0.34) catchProg = Math.min(100, catchProg + dt * innerRate);
+          else if (d < fR * 0.94) catchProg = Math.min(100, catchProg + dt * outerRate);
           if (catchProg >= 100) {
             won = true;
-            const tix = Math.max(30, Math.round(75 - elapsed));
-            addTickets(tix); window.ArcadeAudio.win();
-            if (opts && opts.showWinBanner) opts.showWinBanner('🦠 FLAGELLATE CAUGHT!', `Locked on in ${elapsed.toFixed(1)}s • +${tix} 🎟️!`);
+            const tix = Math.max(30, Math.round(80 - elapsed * 0.8));
+            addTickets(tix);
+            if (opts && opts.showWinBanner) opts.showWinBanner('🦠 FLAGELLATE CAUGHT!', `Locked on at ${lens}x in ${elapsed.toFixed(1)}s • +${tix} 🎟️!`);
           }
         }
       }
 
-      // Draw wheels
-      drawWheel(wyC.getContext('2d'), wyC.width, wyC.height, cy * 0.01, false);
-      drawWheel(wxC.getContext('2d'), wxC.width, wxC.height, cx * 0.01, false);
-      if (focC) drawWheel(focC.getContext('2d'), focC.width, focC.height, focusVal * Math.PI * 4, true);
+      drawWheel(wyC.getContext('2d'), wyC.width, wyC.height, cy * 0.012, false);
+      drawWheel(wxC.getContext('2d'), wxC.width, wxC.height, cx * 0.012, false);
+      drawWheel(focC.getContext('2d'), focC.width, focC.height, focusVal * Math.PI * 4, true);
+      drawWheel(fineC.getContext('2d'), fineC.width, fineC.height, focusVal * Math.PI * 16, true);
 
-      // Draw eyepiece
       const sz = eye.width, rad = sz / 2, fR = fieldRad(), pxPerUm = rad / fR;
-      const blurPx = isNem ? Math.max(0, (Math.abs(focusVal - focusTargets[lens]) - 0.03) * 18) : 0;
+      const blurPx = (isNem || isSim) ? Math.max(0, (Math.abs(focusVal - focusTargets[lens]) - 0.03) * 18) : 0;
 
       ectx.clearRect(0, 0, sz, sz);
       ectx.save();
       ectx.beginPath(); ectx.arc(rad, rad, rad, 0, Math.PI * 2); ectx.clip();
+
       const grad = ectx.createRadialGradient(rad, rad, 10, rad, rad, rad);
-      grad.addColorStop(0, C.slideLight); grad.addColorStop(1, C.slideEdge);
+      if (mode === 'off') { grad.addColorStop(0, '#0B100E'); grad.addColorStop(1, '#040605'); }
+      else if (mode === 'df') { grad.addColorStop(0, '#090E10'); grad.addColorStop(1, '#020405'); }
+      else if (mode === 'epi') { grad.addColorStop(0, '#07130E'); grad.addColorStop(1, '#020604'); }
+      else if (mode === 'epi_wash') { grad.addColorStop(0, '#B2C23E'); grad.addColorStop(1, '#8A992B'); }
+      else { grad.addColorStop(0, C.slideLight); grad.addColorStop(1, C.slideEdge); }
       ectx.fillStyle = grad; ectx.fillRect(0, 0, sz, sz);
 
-      ectx.save();
-      if (blurPx > 0.3) ectx.filter = `blur(${blurPx.toFixed(1)}px)`;
-      ectx.translate(rad, rad); ectx.scale(pxPerUm, pxPerUm); ectx.translate(-cx, -cy);
+      if (mode !== 'off') {
+        ectx.save();
+        if (blurPx > 0.3) ectx.filter = `blur(${blurPx.toFixed(1)}px)`;
+        ectx.translate(rad, rad); ectx.scale(pxPerUm, pxPerUm); ectx.translate(-cx, -cy);
 
-      if (isMaze) {
-        // Draw soil maze walls & golden finish gate on the right
-        for (let r = 0; r < MAZE_ROWS; r++) for (let c = 0; c < MAZE_COLS; c++) {
-          const v = MAZE_GRID[r][c];
-          if (v === 1) {
-            ectx.fillStyle = '#4A3320'; ectx.strokeStyle = '#2E1F13'; ectx.lineWidth = 6;
-            ectx.fillRect(c * CELL, r * CELL, CELL, CELL); ectx.strokeRect(c * CELL, r * CELL, CELL, CELL);
-          } else if (v === 2) {
-            ectx.fillStyle = 'rgba(110,235,126,0.45)'; ectx.fillRect(c * CELL, r * CELL, CELL, CELL);
-            ectx.fillStyle = '#173C2B'; ectx.font = 'bold 28px sans-serif'; ectx.textAlign = 'center';
-            ectx.fillText('FINISH', c * CELL + CELL / 2, r * CELL + CELL / 2 + 10);
+        if (isMaze) {
+          drawSoilBg(ectx, soilBits, t, pxPerUm, mode, epiOn);
+
+          for (const w of mazeProps) {
+            const { code, x0, y0, items } = w;
+            if (code === 1) {
+              for (const it of items) {
+                if (it.kind === 'rock') drawRockBit(ectx, it.x, it.y, it.s, it.a, it.v, pxPerUm, mode);
+                else drawFungiStrand(ectx, it.x1, it.y1, it.x2, it.y2, it.thick, it.dark, it.spore, pxPerUm, mode, false);
+              }
+            } else if (code === 3) {
+              if (lens >= 400) {
+                ectx.fillStyle = mode === 'df' ? 'rgba(56,189,248,0.18)' : 'rgba(110,235,126,0.22)';
+                ectx.fillRect(x0 + 8, y0 + 8, CELL - 16, CELL - 16);
+                drawFungiStrand(ectx, x0 + 6, y0 + 12, x0 + CELL - 6, y0 + 12, 5, true, false, pxPerUm, mode, false);
+                drawFungiStrand(ectx, x0 + 6, y0 + CELL - 12, x0 + CELL - 6, y0 + CELL - 12, 5, true, false, pxPerUm, mode, false);
+              } else {
+                for (const it of items) {
+                  if (it.kind === 'rock') drawRockBit(ectx, it.x, it.y, it.s * 0.85, it.a, it.v, pxPerUm, mode);
+                  else drawFungiStrand(ectx, it.x1, it.y1, it.x2, it.y2, it.thick, it.dark, it.spore, pxPerUm, mode, false);
+                }
+              }
+            } else if (code === 4) {
+              if (lens >= 1000) {
+                ectx.fillStyle = 'rgba(255,209,102,0.24)';
+                ectx.fillRect(x0 + 10, y0 + 10, CELL - 20, CELL - 20);
+                drawFungiStrand(ectx, x0 + 4, y0 + 10, x0 + CELL - 4, y0 + 10, 4, false, false, pxPerUm, mode, false);
+                drawFungiStrand(ectx, x0 + 4, y0 + CELL - 10, x0 + CELL - 4, y0 + CELL - 10, 4, false, false, pxPerUm, mode, false);
+              } else {
+                for (const it of items) {
+                  if (it.kind === 'rock') drawRockBit(ectx, it.x, it.y, it.s * 0.9, it.a, it.v, pxPerUm, mode);
+                  else drawFungiStrand(ectx, it.x1, it.y1, it.x2, it.y2, it.thick, it.dark, it.spore, pxPerUm, mode, false);
+                }
+              }
+            } else if (code === 5) {
+              if (mode === 'df') {
+                for (const it of items) {
+                  if (it.kind === 'rock') drawRockBit(ectx, it.x, it.y, it.s, it.a, it.v, pxPerUm, 'df');
+                  else drawFungiStrand(ectx, it.x1, it.y1, it.x2, it.y2, it.thick, false, false, pxPerUm, 'df', false);
+                }
+              }
+            } else if (code === 6) {
+              if (mode === 'df') {
+                ectx.strokeStyle = 'rgba(186,230,253,0.9)'; ectx.lineWidth = Math.max(2, 2.2 / pxPerUm);
+                ectx.setLineDash([8, 6]);
+                ectx.strokeRect(x0 + 12, y0 + 12, CELL - 24, CELL - 24);
+                ectx.setLineDash([]);
+              } else {
+                ectx.fillStyle = 'rgba(155,168,148,0.35)';
+                ectx.fillRect(x0 + 4, y0 + 4, CELL - 8, CELL - 8);
+              }
+            } else if (code === 7) {
+              if (mode === 'epi') {
+                ectx.fillStyle = 'rgba(57,255,20,0.22)';
+                ectx.fillRect(x0 + 8, y0 + 8, CELL - 16, CELL - 16);
+                drawFungiStrand(ectx, x0 + 6, y0 + 14, x0 + CELL - 6, y0 + 14, 5, false, true, pxPerUm, 'epi', true);
+                drawFungiStrand(ectx, x0 + 6, y0 + CELL - 14, x0 + CELL - 6, y0 + CELL - 14, 5, false, true, pxPerUm, 'epi', true);
+              } else {
+                for (const it of items) {
+                  if (it.kind === 'fungi') drawFungiStrand(ectx, it.x1, it.y1, it.x2, it.y2, it.thick, true, true, pxPerUm, mode, false);
+                }
+              }
+            }
           }
-        }
-        // Character in the center of the field of view
-        drawFlagellate(ectx, mpx, mpy, 0, t, 38, pxPerUm);
-      } else {
-        drawSoilBg(ectx, soilBits, t, pxPerUm);
-        if (isNem) nematodes.forEach(n => drawNematode(ectx, n, t, pxPerUm));
-        if (isFlag) drawFlagellate(ectx, flag.x, flag.y, flag.angle, t, 22, pxPerUm);
-      }
-      ectx.restore(); // end blur & world transform
 
-      // Crisp Eyepiece Overlays (never blurred!)
-      if (isFlag) {
-        // Smaller inner boost circle
-        ectx.strokeStyle = 'rgba(255,209,102,0.75)'; ectx.lineWidth = 2; ectx.setLineDash([5, 5]);
-        ectx.beginPath(); ectx.arc(rad, rad, rad * 0.34, 0, Math.PI * 2); ectx.stroke(); ectx.setLineDash([]);
-        // Circular green progress ring around the field of view!
-        ectx.strokeStyle = 'rgba(16,36,32,0.45)'; ectx.lineWidth = 10;
-        ectx.beginPath(); ectx.arc(rad, rad, rad - 6, 0, Math.PI * 2); ectx.stroke();
-        ectx.strokeStyle = C.leaf; ectx.lineWidth = 10; ectx.lineCap = 'round';
-        ectx.beginPath(); ectx.arc(rad, rad, rad - 6, -Math.PI/2, -Math.PI/2 + (catchProg / 100) * Math.PI * 2); ectx.stroke();
+          for (let r = 0; r < mazeGrid.length; r++) {
+            for (let c = 0; c < mazeGrid[0].length; c++) {
+              if (mazeGrid[r][c] === 2) {
+                const gx = c * CELL, gy = r * CELL;
+                const pulse = 0.35 + 0.2 * Math.sin(t * 4);
+                ectx.fillStyle = `rgba(110,235,126,${pulse})`;
+                ectx.fillRect(gx + 6, gy + 6, CELL - 12, CELL - 12);
+                ectx.strokeStyle = '#6EEB7E'; ectx.lineWidth = Math.max(2.5, 3 / pxPerUm);
+                ectx.strokeRect(gx + 6, gy + 6, CELL - 12, CELL - 12);
+                ectx.fillStyle = (mode === 'df' || mode === 'epi') ? '#6EEB7E' : '#102420';
+                ectx.font = 'bold 26px sans-serif'; ectx.textAlign = 'center';
+                ectx.fillText('FINISH', gx + CELL / 2, gy + CELL / 2 + 9);
+              }
+            }
+          }
+
+          const flagLen = lens === 1000 ? 22 : (lens === 400 ? 30 : 42);
+          drawFlagellate(ectx, mpx, mpy, mAngle, t, flagLen, pxPerUm, mode);
+        } else {
+          drawSoilBg(ectx, soilBits, t, pxPerUm, mode, stained || epiOn);
+          if (isNem || isSim) {
+            nematodes.forEach(n => {
+              const showHat = isNem && n.isTarget && lens === 1000;
+              drawNematode(ectx, n, t, pxPerUm, mode, showHat);
+            });
+          }
+          if (isFlag) drawFlagellate(ectx, flag.x, flag.y, flag.angle, t, 24, pxPerUm, mode);
+        }
+        ectx.restore();
+      } else {
+        ectx.fillStyle = '#A5C9B4'; ectx.font = 'bold 12px sans-serif'; ectx.textAlign = 'center';
+        ectx.fillText('Lamp & Epi are OFF', rad, rad);
       }
-      // Scale bar
-      const umScale = isMaze ? 100 : (lens === 100 ? 200 : 50);
-      const barPx = umScale * pxPerUm;
-      ectx.strokeStyle = '#1B2A24'; ectx.lineWidth = 2.2;
-      ectx.beginPath(); ectx.moveTo(rad - barPx/2, sz - 24); ectx.lineTo(rad + barPx/2, sz - 24); ectx.stroke();
-      ectx.fillStyle = '#1B2A24'; ectx.font = 'bold 11px sans-serif'; ectx.textAlign = 'center';
-      ectx.fillText(`${umScale} µm`, rad, sz - 10);
+
+      if (isSim && showGrid) {
+        ectx.strokeStyle = (mode === 'df' || mode === 'epi') ? 'rgba(255,255,255,0.22)' : 'rgba(20,45,35,0.22)';
+        ectx.lineWidth = 1;
+        for (let g = 1; g < 6; g++) {
+          const p = (g / 6) * sz;
+          ectx.beginPath(); ectx.moveTo(p, 0); ectx.lineTo(p, sz); ectx.stroke();
+          ectx.beginPath(); ectx.moveTo(0, p); ectx.lineTo(sz, p); ectx.stroke();
+        }
+      }
+
+      if (isFlag) {
+        ectx.strokeStyle = 'rgba(255,209,102,0.8)'; ectx.lineWidth = 2; ectx.setLineDash([5, 5]);
+        ectx.beginPath(); ectx.arc(rad, rad, rad * 0.34, 0, Math.PI * 2); ectx.stroke(); ectx.setLineDash([]);
+        ectx.strokeStyle = 'rgba(16,36,32,0.45)'; ectx.lineWidth = 9;
+        ectx.beginPath(); ectx.arc(rad, rad, rad - 5, 0, Math.PI * 2); ectx.stroke();
+        ectx.strokeStyle = C.leaf; ectx.lineWidth = 9; ectx.lineCap = 'round';
+        ectx.beginPath(); ectx.arc(rad, rad, rad - 5, -Math.PI / 2, -Math.PI / 2 + (catchProg / 100) * Math.PI * 2); ectx.stroke();
+      }
+
+      const umScale = lens === 100 ? 200 : (lens === 400 ? 50 : 20);
+      const barPx = Math.min(rad * 0.65, umScale * pxPerUm);
+      const barCol = (mode === 'df' || mode === 'epi' || mode === 'off') ? '#E8F5E9' : '#1B2A24';
+      ectx.strokeStyle = barCol; ectx.fillStyle = barCol; ectx.lineWidth = 1.8;
+      const by = sz - 24;
+      ectx.beginPath(); ectx.moveTo(rad - barPx / 2, by); ectx.lineTo(rad + barPx / 2, by); ectx.stroke();
+      for (let ti = 0; ti <= 10; ti++) {
+        const tx = rad - barPx / 2 + (ti / 10) * barPx;
+        const th = ti % 5 === 0 ? 7 : 4;
+        ectx.beginPath(); ectx.moveTo(tx, by); ectx.lineTo(tx, by - th); ectx.stroke();
+      }
+      ectx.font = 'bold 11px sans-serif'; ectx.textAlign = 'center';
+      ectx.fillText(`${umScale} µm`, rad, sz - 9);
 
       ectx.restore();
+
+      if (isSim && mapC) {
+        const mctx = mapC.getContext('2d');
+        mctx.fillStyle = C.slideLight; mctx.fillRect(0, 0, mapC.width, mapC.height);
+        const mx = ((cx + halfUm) / (halfUm * 2)) * mapC.width;
+        const my = ((cy + halfUm) / (halfUm * 2)) * mapC.height;
+        const mr = Math.max(3, (fR / (halfUm * 2)) * mapC.width);
+        mctx.strokeStyle = '#E11D48'; mctx.lineWidth = 1.6;
+        mctx.beginPath(); mctx.arc(mx, my, mr, 0, Math.PI * 2); mctx.stroke();
+      }
+
       timerEl.textContent = `${elapsed.toFixed(1)}s`;
-      setHud(isFlag ? `LOCK: ${Math.round(catchProg)}% | ${elapsed.toFixed(1)}s` : `${lens}x | ${elapsed.toFixed(1)}s`);
+      const speedTag = lens === 100 ? 'Snail' : (lens === 400 ? 'Normal' : 'FAST!');
+      setHud(isFlag ? `${lens}x (${speedTag}) • ${Math.round(catchProg)}%` : `${lens}x • ${elapsed.toFixed(1)}s`);
     }
+
     rafId = requestAnimationFrame(loop);
-    cleanupFn = () => { cancelAnimationFrame(rafId); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); };
+    cleanupFn = () => { cancelAnimationFrame(rafId); };
   }
 
   return { launch, stopAll };
@@ -3962,6 +4366,9 @@ window.ArcadeWorld3D = (function() {
     boothG.add(new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.06, 0.55), new THREE.MeshLambertMaterial({ color: 0x94a3b8 })).translateX(-2.75).translateY(2.34).translateZ(-0.1));
     const lapScr = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.52, 0.05), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
     lapScr.position.set(-2.75, 2.58, -0.35); lapScr.rotation.x = -0.25; boothG.add(lapScr);
+    const lapHit = new THREE.Group(); lapHit.position.set(-2.75, 0, 0.25);
+    addTapHitbox(lapHit, 1.4, 1.8, 1.3, 2.2, { tapType: 'microscopeGame', gameId: 'microscope_simulator', title: 'MICROSCOPE SIMULATOR' });
+    boothG.add(lapHit);
     // White rack of soil test tubes next to stand
     boothG.add(new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 0.32), new THREE.MeshLambertMaterial({ color: 0xf8fafc })).translateX(-1.85).translateY(1.22).translateZ(0.3));
     for (let ti = 0; ti < 5; ti++) {
@@ -10658,7 +11065,7 @@ window.OutdoorAndLaser = (function() {
       return;
     }
     if (kind === 'microscope' && window.MicroscopeMiniGames) {
-      const mTitles = { microscope_nematode: '🔬 Find the Nematode', microscope_flagellate: '🔬 Catch the Flagellate', microscope_maze: '🔬 The Maze Game' };
+      const mTitles = { microscope_nematode: '🔬 Find the Nematode', microscope_flagellate: '🔬 Catch the Flagellate', microscope_maze: '🔬 The Soil Maze', microscope_simulator: "🔬 Dr. Dirt's Microscope Simulator" };
       document.getElementById('active-game-title').textContent = mTitles[id] || '🔬 Microscope Game';
       window.MicroscopeMiniGames.launch(id, stageEl, setActiveHud, addTicketsFromGame, opts);
       return;
