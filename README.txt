@@ -1,59 +1,45 @@
-NOT YOUR MOTHER'S ARCADE — FINAL MASTER WALKTHROUGH & VERIFIED BUILD (DEC 5 v3)
 ================================================================================
-Built strictly on top of AAA_ARCADE_FINAL_MASTER_DEC5.zip (and v2) after both a
-top-to-bottom AND full bottom-to-top reverse audit of all 22,700+ lines against
-the Drive Brain Expansion Plan, drdirt.earth, plantsandpeople.earth Secret Lab,
-and withYou source code.
+NOT YOUR MOTHER'S ARCADE — AAA_ARCADE_FINAL_MASTER_DEC5-v5
+Build Date: December 5, 2026 (v5 Master — Universal Kid-Voice + 100% Zero-Link Native)
+================================================================================
 
-ALL FIXES INCLUDED IN THIS MASTER BUILD (v2 + v3 REVERSE SWEEP):
-1. Live 2P / Game HUD Crash Fix:
-   - Fixed `ReferenceError: t is not defined` (`reportHud(t)` -> `reportHud(text)`)
-     in `setActiveHud` across all 1P and Live 2P games.
+WHAT'S NEW & VERIFIED IN v5 (INCLUDING ALL v4 UPGRADES):
 
-2. Drive Brain Plan — Education Room, drdirt.earth Room & Secret Lab:
-   - Wired all 4 Microbe Card Game tables directly to their exact live drdirt.earth
-     routes (`&play=memory`, `&play=bingo`, `&play=dig`, `&play=guess`), plus quick
-     Dig Deeper / Guess Microbe toggle pills in the Education Room.
-   - Updated the height-locked 268px `withYou` Mahogany Bookshelf with all exact
-     Drive Brain spine titles and separate `#volume-1` / `#volume-2` anchors, plus
-     the separate Plant Rescue booth (`https://drdirt.earth/plant-rescue/`).
-   - Made all 8 `drdirt.earth` Room perimeter doors BOTH walkable (walk right up
-     into the doorway) and tappable, with a safe step-back so closing the live page
-     never re-triggers the door.
-   - Stripped the "CRT-01 / PRESS START" giveaway text off the Secret Lab retro
-     terminal so every prop is true unlabelled discovery, and added the subtle 4x4
-     Dr. Dirt Lab Transmission Clue Card on the corner of the Lab Table.
-   - Made ALL Dr. Dirt tables, Secret Lab props, Booth Laptop Microscope Simulator,
-     Education Room Scope stations, and Wiley's 3 Microscope Cubicles 100% coin-free
-     (with free restarts and zero broke-kickout when closing the Booth Microscope).
-   - Fixed the top-left `<- BACK` button so `drdirt.earth` and `Secret Lab` return
-     to the Education Room (instead of warping straight to the Lobby), and the
-     Construction Warehouse returns Outside.
-   - Added `🌙 Education Arcade`, `🌱 drdirt.earth`, and `🧪 Secret Lab` to the
-     live Multiplayer player-list room labels.
+1. UNIVERSAL KID-VOICE ENGINE (ALL 15 EDUCATION BOOTHS):
+   - Fixed iOS Safari `consumedTokenCounts` reset bug using `sessionEpoch` tracking
+     so silent WebKit SpeechRecognition restarts NEVER swallow 1-6 spoken words.
+   - Clean iOS Safari TTS audio-session gating: pauses SpeechRecognition before
+     Luna speaks and starts a fresh SpeechRecognition instance 150ms after she
+     finishes so Safari never deadlocks the hardware microphone.
+   - Added Live Green Voice-Energy Meter Bar + 1-Tap `🔄 Mic` Refresh button +
+     automatic silent-stall watchdog in the booth HUD.
+   - Kid-Inclusive Phonetic Equivalence Engine (`kidPhoneticSkeleton` +
+     `kidClusterReducedForms`): matches `maxAlternatives = 5` + `interimResults`
+     for childhood lisps (`th <-> s/z/f/d`), liquid gliding (`r/l <-> w/y`),
+     velar fronting (`k/g <-> t/d`), consonant cluster reduction (`st/sp/tr/pl/spl`),
+     and stutters/elongations.
+   - Warm, encouraging feedback instead of red screen-shake buzzers.
 
-3. Prizes, Cash Cap & Bag Fixes (Caught in Reverse Bottom-to-Top Sweep!):
-   - Fixed `Squeaky Golden Bone` category typo (`cat: 'toys'` -> `cat: 'tools'`) so
-     it no longer disappears when filtering by `🎨 TOYS & TOOLS` at the Reward Counter!
-   - Raised `MAX_CASH` from `10` to `25` so Marge's "Call Mom for $20" phone rescue
-     (`Math.min(MAX_CASH, cash + 20)`) actually gives you the full $20 instead of
-     being silently clamped back down to $10!
-   - Updated `THROW PRIZE` in `!*#%!?` to look up icons and names across ALL 4 prize
-     catalogs (Lobby Reward Counter, Bowling Wardrobe, Fast-Food Exclusives, and
-     Madam Marcroft's 25 Apothecary products).
+2. 100% NATIVE ZERO-LINK WEBSITE ROOM & SECRET LAB (0 EXTERNAL LINKS):
+   - Removed ALL `https://drdirt.earth` & `https://plantsandpeople.earth`
+     external URLs and exit links.
+   - Mahogany Bookshelf (`withYou` 268px height-locked) renders all 9 Dr. Dirt
+     books & Soil Test Volumes natively inside the room with Read-Aloud.
+   - Plant Rescue Booth runs the full interactive Choose-the-Cure reader & Soil
+     Scorecard natively via `srcdoc`.
+   - Center Living Soil Board Game + all 4 Card/Bingo Tables (1P & 2P), all 8
+     Website Room perimeter doors, Booth/Cubicle/Lab Microscopes, and all Secret
+     Lab props (Venus Flytraps, Lab Terminal, Seedling Pot, 4x4 Clue Card) run
+     100% natively inside the arcade.
 
-4. Rides, !?*#%!? Chaos Room, Spraypaint & Microscopes:
-   - Feeding the outdoor dog fast food or the Squeaky Golden Bone now truly unlocks
-     boarding and riding the 3D Ferris Wheel (`startFerrisWheel`) + clean WebGL dispose.
-   - Restored the 3-minute (180s) calm timer in `!*#%!?` and unfroze movement during
-     the 10-second blank-password countdown so walking away cancels entry cleanly.
-   - Synced spraypaint wall bounds across all rooms (Bathroom, Warehouse, Nintendo,
-     LankyBox/Poppy, Secret Lab, drdirt.earth, Education Room, Wiley, and Lobby).
-   - Hid the "Games Hub" button inside single-game microscope cubicles, removed dead
-     `voiceId: 'luna'` code from the Education iframe (100% `rachel` + Web Audio API),
-     and ensured `closeAllPanels()` cleanly unloads any open iframe audio/srcdoc.
+3. LOBBY 1ST-PLACE CLASSROOM DOOR ("ROOM 2B") & CHAT PORTAL (FROM v4):
+   - 1st-Place Education Fair Door in the Lobby with butcher-paper Living Soil
+     collage, rainbow border, bookworm caterpillar, 3D Blue Ribbon Rosette, giant
+     #2 pencil pillar, and baking-soda volcano + gold trophy.
+   - Type `drdirt.earth` or `soil diagnostics` in Chat (Solo or Multiplayer) to
+     teleport into the Website Room (16px iPhone chat input polish).
 
-DEPLOY TO GITHUB / CLOUDFLARE PAGES (FROM iPHONE):
-1. Tap `AAA_ARCADE_FINAL_MASTER_DEC5-v3.zip`, save to iPhone Files, and tap to unzip.
-2. Upload `index.html` from inside `AAA_ARCADE_FINAL_MASTER_DEC5-v3/` to the root of
-   your `Drdirtjosh/virtual-arcade` repository (replacing `index.html`) and commit.
+DEPLOYMENT (iPHONE -> GITHUB -> CLOUDFLARE PAGES):
+Upload the files in this ZIP (`index.html`, `index.js`, `manifest.json`,
+`apple-touch-icon.png`, `icon-512.png`, `kids_vs_parents.html`, `secret_train.html`,
+`README.md`, `README.txt`) directly to the root of your GitHub repository.
