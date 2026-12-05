@@ -1,11 +1,13 @@
-Not Your Mother's Arcade — Double-Checked Complete All-2P Build (Dec 5)
-=======================================================================
-Full audit completed across all 18 main script blocks + all 3 embedded apps (Microscope Simulator, 15-Booth Reading Arcade, 5 Dr. Dirt Table Games):
-- Zero syntax or bracket errors; all 28 new DOM IDs verified present.
-- Closed the final 3 local 2P gaps found during audit:
-  1. 3D Darts: Added 1P / 2P toggle (6 darts each, P1 vs P2 scoreboard & winner).
-  2. Whack-a-Mole: Added 1P / 2P toggle (35s each, P1 vs P2 scoreboard & winner).
-  3. Frogger: Added 1P / 2P toggle (P1 vs P2 HUD & mode).
-- Combined with Glow Bowling (2P), Glow Mini-Golf (2P), 3D Glow Laser Tag (real-time 2-Phone 3D arena sync), Skee-Ball (2P), Pool (2P), Pinball (2P), Air Hockey (2P), Checkers (2P), Slot Car (2P), Space Invaders (5-mode Side-by-Side + Across-the-Table), all Retro 2P classics, 4-Track Live Coaster, all 5 Dr. Dirt Table Games (1P & 2P), and the 36-Game Live 2-Phone Challenge Menu (ArcadeLive2P).
+Not Your Mother's Arcade — Real Dr. Dirt Games + Reading Room Fixes (Dec 5)
+===========================================================================
+1. Real Dr. Dirt Games Wired Directly (no fake recreations):
+   - Microscope Simulator Booth now loads your REAL Flutter simulator at https://drdirt.earth/microscope (real dilution bench, real slide prep, real 20 slides).
+   - 4 Center Tables now load your REAL Dr. Dirt games on https://drdirt.earth/?mode=board and https://drdirt.earth/?mode=cards (plus an "Open Full" link in the header).
+2. Soil Maze: Removed the ugly blue dashed squares and dots on secret paths (secret DF/EPI paths still work cleanly!).
+3. Microscope Coin Check: Microscope Simulator now requires 1 coin (spendPlayCoin()) just like the rest of the arcade.
+4. Education / Reading Room Exit Door Fixed: Moved exit door inside walkable bounds (z = 18.0) so you can walk straight back out to the Lobby.
+5. Coin / Change Machine Added inside the Education / Reading Room.
+6. Smart NPCs Now Move & Wander around the Education / Reading Room (with walking bounce + tap-to-talk).
+7. Joysticks & Character Action Fixed: Raised joystick z-index, added canvas-drag steering fallback for Word Roll & Deep-Sea Sub, and added visible hero laser/zap action in Bubble-Bot Pop.
 
 DEPLOY: Upload index.html to Drdirtjosh/virtual-arcade on GitHub.
