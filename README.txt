@@ -1,12 +1,22 @@
-Not Your Mother's Arcade — Rewritten 5-Book Luna Reading Jump Build
-===================================================================
-Built directly on AAA_ARCADE_LUNA_SECRET_DEC5 (all microscope fixes, 4-track coaster, live multiplayer challenges, Wiley auto-lock, and withYou Luna voice intact):
+Not Your Mother's Arcade — 15-Booth Secret Reading Arcade Room (drdirt / baby)
+==============================================================================
+Built directly on AAA_ARCADE_READING_ROOM_DEC5 (all microscope fixes, 4-track coaster, live multiplayer, Wiley auto-lock, and withYou Luna voice intact).
 
-All 5 6-page books rewritten with real Goal -> Chaos -> Funny Payoff plots, locked end-of-line rhymes, and comedy-upgraded Layer 2 & Layer 3 words:
-1. Hot Bot! — Melts his own pot, cannonballs into a mud pit, launches a mud flood, and cools off happy.
-2. Big Rex! — Tries to dig a den, meets a smug laser-eyed bug, gets chased into the mud, and becomes best mud-buds.
-3. Big, Hot Pot! — Cooks a silly yam-and-jam soup, adds too much chili, blasts the lid off, and rains soup on his hat.
-4. Red Jet! — Blasts off to the sun, gets a sizzling wing tip, barrel-rolls through cloud foam, and lands safe.
-5. Big Rig! — Rescues a stuck minivan from a mud pit, splashes a grumpy bug, and races home together.
+All 15 Reading Games — each in its own 3D Arcade Booth inside the secret room (password "drdirt" or "baby" on the Wiley door):
+- Booth 1:  Luna's 3-Layer Reading Jump (5 rewritten stories)
+- Booth 2:  Word Roll & Grow (3200x3200 giant field + joystick)
+- Booth 3:  Boost Roll & Mega Jump (forward runner + mega ramp)
+- Booth 4:  Volcano Dino Climb
+- Booth 5:  Mecha-Bot Armor Forge
+- Booth 6:  Monster Rig Crush Rally
+- Booth 7:  Bubble-Bot Pop!
+- Booth 8:  Meteor Laser Defense
+- Booth 9:  Wrecking-Ball Tower Smash
+- Booth 10: Nitro Drift Racers
+- Booth 11: Hungry Rex Snack Cannon
+- Booth 12: Deep-Sea Torpedo Sub (joystick + sonic rings)
+- Booth 13: Jetpack Stratosphere Blast
+- Booth 14: Super Bumper Pinball
+- Booth 15: Runaway TNT Minecart
 
 DEPLOY: Upload index.html to Drdirtjosh/virtual-arcade on GitHub.
