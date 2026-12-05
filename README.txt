@@ -1,18 +1,12 @@
-Not Your Mother's Arcade — Complete Build + Secret Luna Reading Jump (drdirt)
-=============================================================================
-Built directly on AAA_ARCADE_ALL_IN_ONE_DEC5 (all microscope fixes, 4-track coaster, and live multiplayer challenges intact):
+Not Your Mother's Arcade — Rewritten 5-Book Luna Reading Jump Build
+===================================================================
+Built directly on AAA_ARCADE_LUNA_SECRET_DEC5 (all microscope fixes, 4-track coaster, live multiplayer challenges, Wiley auto-lock, and withYou Luna voice intact):
 
-1. Secret Wiley Door Code "drdirt":
-   - Typing "drdirt" at the Wiley secret door opens Luna's 3-Layer Reading Jump!
-   - Hidden everywhere else in the arcade; Wave & Chat buttons are hidden while playing.
-   - Microphone & audio permissions enabled on the game frame (allow="microphone; autoplay; fullscreen").
+All 5 6-page books rewritten with real Goal -> Chaos -> Funny Payoff plots, locked end-of-line rhymes, and comedy-upgraded Layer 2 & Layer 3 words:
+1. Hot Bot! — Melts his own pot, cannonballs into a mud pit, launches a mud flood, and cools off happy.
+2. Big Rex! — Tries to dig a den, meets a smug laser-eyed bug, gets chased into the mud, and becomes best mud-buds.
+3. Big, Hot Pot! — Cooks a silly yam-and-jam soup, adds too much chili, blasts the lid off, and rains soup on his hat.
+4. Red Jet! — Blasts off to the sun, gets a sizzling wing tip, barrel-rolls through cloud foam, and lands safe.
+5. Big Rig! — Rescues a stuck minivan from a mud pit, splashes a grumpy bug, and races home together.
 
-2. Wiley Door Auto-Locks on Exit:
-   - Every time you leave the Wiley wing (or close Luna's Reading Jump), the Wiley door automatically re-locks so you can type "Wiley" or "drdirt" again anytime.
-
-3. Connected to withYou's Luna Voice:
-   - Wired window.LUNA_SPEAK_OVERRIDE to POST to https://can-help-studio.pages.dev/api/tts with voiceId: "luna" at 0.8x / 0.9x speed (pitch preserved + in-memory cache so repeated pages/words play instantly).
-   - Automatic fallback to the built-in browser Luna voice if offline or if withYou's /api/tts does not yet send the Access-Control-Allow-Origin: * header on audio responses.
-
-DEPLOY TIP:
-- Upload index.html to your Drdirtjosh/virtual-arcade GitHub repo so kids_vs_parents.html and secret_train.html stay intact alongside it.
+DEPLOY: Upload index.html to Drdirtjosh/virtual-arcade on GitHub.
