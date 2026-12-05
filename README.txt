@@ -1,9 +1,18 @@
-Not Your Mother's Arcade — All-in-One Build (Includes AAA_ARCADE_UPGRADE_DEC5 + Live Multiplayer Challenges)
-=============================================================================================================
-Everything from AAA_ARCADE_UPGRADE_DEC5 is included, plus:
-1. Tap-a-Player Challenge ("Got Next?"): Tap any live player in the 3D arcade to open the game challenge menu (Pong, Mario Kart, F-Zero, Bubble Bobble, Space Invaders, Bowling, 4-Track Coaster, Go-Karts) and send a live coin-in invite with Wait / No / Play buttons.
-2. Quarter-on-the-Glass Queue: Tapping a 2P cabinet already being played by a live player puts a quarter up for that exact game and invites them to 2P.
-3. 4-Track Coaster & Go-Kart Multiplayer Lobby Gate: 10-second boarding gate (1/4–4/4 Ready) with a non-blocking Join Race toast for everyone in the room, a "GO NOW" button for instant launch, and real-time 4-track coaster sync across live players (AI fills any empty tracks).
-4. All Microscope Simulator & Cubicle fixes preserved (real 2-pass optical blur, blur on magnification switch, exact simulator bacteria density at 100x/400x/1000x, progressive Catch the Flagellate levels, working Soil Maze with fungi/soil-bit walls + zoom micro-holes + DF/EPI shortcuts, full 3-tube dilution + slide prep + 20 slides, slide-control-only silently, Wave/Chat hidden in all games/microscopes/outside).
+Not Your Mother's Arcade — Complete Build + Secret Luna Reading Jump (drdirt)
+=============================================================================
+Built directly on AAA_ARCADE_ALL_IN_ONE_DEC5 (all microscope fixes, 4-track coaster, and live multiplayer challenges intact):
 
-DEPLOY TIP: Upload index.html directly to GitHub (Drdirtjosh/virtual-arcade) so kids_vs_parents.html and secret_train.html stay intact.
+1. Secret Wiley Door Code "drdirt":
+   - Typing "drdirt" at the Wiley secret door opens Luna's 3-Layer Reading Jump!
+   - Hidden everywhere else in the arcade; Wave & Chat buttons are hidden while playing.
+   - Microphone & audio permissions enabled on the game frame (allow="microphone; autoplay; fullscreen").
+
+2. Wiley Door Auto-Locks on Exit:
+   - Every time you leave the Wiley wing (or close Luna's Reading Jump), the Wiley door automatically re-locks so you can type "Wiley" or "drdirt" again anytime.
+
+3. Connected to withYou's Luna Voice:
+   - Wired window.LUNA_SPEAK_OVERRIDE to POST to https://can-help-studio.pages.dev/api/tts with voiceId: "luna" at 0.8x / 0.9x speed (pitch preserved + in-memory cache so repeated pages/words play instantly).
+   - Automatic fallback to the built-in browser Luna voice if offline or if withYou's /api/tts does not yet send the Access-Control-Allow-Origin: * header on audio responses.
+
+DEPLOY TIP:
+- Upload index.html to your Drdirtjosh/virtual-arcade GitHub repo so kids_vs_parents.html and secret_train.html stay intact alongside it.
