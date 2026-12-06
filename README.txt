@@ -1,45 +1,42 @@
 ================================================================================
-NOT YOUR MOTHER'S ARCADE — AAA_ARCADE_FINAL_MASTER_DEC5-v5
-Build Date: December 5, 2026 (v5 Master — Universal Kid-Voice + 100% Zero-Link Native)
+NOT YOUR MOTHER'S ARCADE — AAA_ARCADE_FINAL_MASTER_DEC5-v6
+Build Date: December 5, 2026 (v6 Master — DrDirt Earth + Letter Launcher + Bubble Rescue)
 ================================================================================
 
-WHAT'S NEW & VERIFIED IN v5 (INCLUDING ALL v4 UPGRADES):
+WHAT'S NEW & VERIFIED IN v6:
 
-1. UNIVERSAL KID-VOICE ENGINE (ALL 15 EDUCATION BOOTHS):
-   - Fixed iOS Safari `consumedTokenCounts` reset bug using `sessionEpoch` tracking
-     so silent WebKit SpeechRecognition restarts NEVER swallow 1-6 spoken words.
-   - Clean iOS Safari TTS audio-session gating: pauses SpeechRecognition before
-     Luna speaks and starts a fresh SpeechRecognition instance 150ms after she
-     finishes so Safari never deadlocks the hardware microphone.
-   - Added Live Green Voice-Energy Meter Bar + 1-Tap `🔄 Mic` Refresh button +
-     automatic silent-stall watchdog in the booth HUD.
-   - Kid-Inclusive Phonetic Equivalence Engine (`kidPhoneticSkeleton` +
-     `kidClusterReducedForms`): matches `maxAlternatives = 5` + `interimResults`
-     for childhood lisps (`th <-> s/z/f/d`), liquid gliding (`r/l <-> w/y`),
-     velar fronting (`k/g <-> t/d`), consonant cluster reduction (`st/sp/tr/pl/spl`),
-     and stutters/elongations.
-   - Warm, encouraging feedback instead of red screen-shake buzzers.
+1. ZERO-DOT "DRDIRT EARTH" + HARD SAFARI NAVIGATION LOCK (OPTION 3):
+   - Zero domain strings anywhere in the entire codebase (0 external links,
+     0 `target="_blank"`, 0 `history.back()` calls in Plant Rescue).
+   - Strict browser-level `sandbox="allow-scripts allow-same-origin"` + `window.open`
+     block on all in-room iframes so iPhone Safari can NEVER navigate away from
+     Not Your Mother's Arcade.
+   - Safe Chat Portal: type `DrDirt Earth` or `soil diagnostics` in Solo or
+     Multiplayer chat to teleport into DrDirt Earth (even if someone types a dot,
+     the chat sanitizer strips it so Safari never turns it into a clickable URL).
 
-2. 100% NATIVE ZERO-LINK WEBSITE ROOM & SECRET LAB (0 EXTERNAL LINKS):
-   - Removed ALL `https://drdirt.earth` & `https://plantsandpeople.earth`
-     external URLs and exit links.
-   - Mahogany Bookshelf (`withYou` 268px height-locked) renders all 9 Dr. Dirt
-     books & Soil Test Volumes natively inside the room with Read-Aloud.
-   - Plant Rescue Booth runs the full interactive Choose-the-Cure reader & Soil
-     Scorecard natively via `srcdoc`.
-   - Center Living Soil Board Game + all 4 Card/Bingo Tables (1P & 2P), all 8
-     Website Room perimeter doors, Booth/Cubicle/Lab Microscopes, and all Secret
-     Lab props (Venus Flytraps, Lab Terminal, Seedling Pot, 4x4 Clue Card) run
-     100% natively inside the arcade.
+2. DRDIRT EARTH ROOM CLEANUP:
+   - Removed all 5 Dr. Dirt card & board game tables from DrDirt Earth.
+   - Kept the scrollable `withYou` Mahogany Bookshelf (all 9 books + Read-Aloud)
+     and the interactive Plant Rescue Choose-the-Cure book booth.
+   - Added 3 Deluxe Voice-Arcade Cabinets right on the floor (and as Booths 16,
+     17 & 18 in the Room 2B Education Arcade!).
 
-3. LOBBY 1ST-PLACE CLASSROOM DOOR ("ROOM 2B") & CHAT PORTAL (FROM v4):
-   - 1st-Place Education Fair Door in the Lobby with butcher-paper Living Soil
-     collage, rainbow border, bookworm caterpillar, 3D Blue Ribbon Rosette, giant
-     #2 pencil pillar, and baking-soda volcano + gold trophy.
-   - Type `drdirt.earth` or `soil diagnostics` in Chat (Solo or Multiplayer) to
-     teleport into the Website Room (16px iPhone chat input polish).
-
-DEPLOYMENT (iPHONE -> GITHUB -> CLOUDFLARE PAGES):
-Upload the files in this ZIP (`index.html`, `index.js`, `manifest.json`,
-`apple-touch-icon.png`, `icon-512.png`, `kids_vs_parents.html`, `secret_train.html`,
-`README.md`, `README.txt`) directly to the root of your GitHub repository.
+3. THREE NEW KID-VOICE GAMES (LETTERS, SOUNDS, AND WORDS + TAP ASSIST):
+   - 🥋 LETTER LAUNCHER (Street Fighter II Arcade Homage):
+     * 8-Fighter 2x4 Player Select Grid with blinking `1P` cursor (Ryu, Ken,
+       Chun-Li, Guile, Blanka, Dhalsim, E. Honda, M. Luna) + World Tour VS Screen!
+     * Authentic yellow/red K.O. health bars, 99 timer, perspective dojo/tarmac/
+       night-market/Amazon/temple stages, and fluttering karate headbands.
+     * Two-Way Hadouken Gameplay: when Ken (or Guile/Chun-Li/Blanka/M. Bison)
+       throws a Hadouken, read the letter/sound/word before impact to fire your
+       own Hadouken and CLASH in mid-air — OR shout the prompt first to go on
+       offense while the opponent scrambles to block yours! Speeds up every stage!
+   - 🫧 BUBBLE CRITTER RESCUE!:
+     * Floating iridescent soap bubbles hold trapped baby critters (puppies,
+       kittens, honu turtles, tree frogs, owls, bunnies, pandas).
+     * Say the letter, sound, or word on any bubble to pop it so the critter
+       floats down on a mini-parachute and hops happily in the sunlit meadow!
+   - 🪂 SKY PARACHUTE BOUNCE!:
+     * Bonus game: read letters, sounds, or words on drifting sky parachutes to
+       bounce critters onto a giant rainbow trampoline!
