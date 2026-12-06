@@ -1,6 +1,6 @@
 ================================================================================
-NOT YOUR MOTHER'S ARCADE — AAA_ARCADE_FINAL_MASTER_DEC5-v6
-Build Date: December 5, 2026 (v6 Master — DrDirt Earth + Letter Launcher + Bubble Rescue)
+NOT YOUR MOTHER'S ARCADE — AAA_ARCADE_FINAL_MASTER_DEC5-v7
+Build Date: December 5, 2026 (v7 Master — Script-Tag Escape Hotfix +  — DrDirt Earth + Letter Launcher + Bubble Rescue)
 ================================================================================
 
 WHAT'S NEW & VERIFIED IN v6:
