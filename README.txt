@@ -1,37 +1,33 @@
 ================================================================================
-NOT YOUR MOTHER'S ARCADE — AAA_ARCADE_FINAL_MASTER_DEC7-v14
-Build Date: December 7, 2026 (v14 Master — Zero-Interference Say-It! Voice Mode + Settings!)
+NOT YOUR MOTHER'S ARCADE — AAA_ARCADE_FINAL_MASTER_DEC7-v16
+Build Date: December 7, 2026 (v16 Master — All 10 3D Mario Movie Games + Zero-Cutoff Fit!)
 ================================================================================
 
-WHAT'S NEW IN v14 (WEBER MARIO MOVIE PRE-K WORLD):
+WHAT'S NEW & UPGRADED IN v16:
 
-1. SEPARATE ZERO-INTERFERENCE "🎙️ SAY IT!" VOICE MODE vs "👆 HEAR & TOUCH" MODE:
-   - Toggle anytime in the top bar (`👆 Hear & Touch` | `🎙️ Say It!`) OR walk up
-     to the dedicated center green-neon `🎙️ SAY IT! MODE` arcade cabinet in
-     either Weber room!
-   - `👆 Hear & Touch` Mode: Neural voice calls out the prompt ("Touch the
-     Square!", "Jump on the Yellow Koopa!"); microphone stays OFF so audio plays
-     uninterrupted while the child touches the target.
-   - `🎙️ Say It!` Mode: Game does NOT auto-speak over the player's voice! A
-     bouncing 3D Golden Star-Arrow spotlights a block or Koopa silently (or
-     choose `🌈 Free Choice` in Settings to say ANY visible item!), and saying
-     "Square!", "Yellow!", "Letter B!", "Four!", or "Mushroom!" makes Mario leap
-     and smash/stomp it! (Tap `🔊 Hint` anytime if the child wants an audio clue
-     — SpeechHost cleanly pauses & resumes the mic with zero collision.)
+1. ALL 10 3D MARIO MOVIE GAMES BUILT IN (PRE-K THROUGH 3RD GRADE + TOUCH & VOICE!):
+   Every game works across all 5 Grade Levels (Pre-K to 3rd Grade), all 12 Study
+   Modes (Shapes, Colors, A-Z, Words, Numbers, Objects, + Add, - Minus, x Times,
+   ÷ Divide, + - x ÷ = Signs, and Mixed!), and both `👆 Hear & Touch` and
+   `🎙️ Say It!` Voice Mode:
+     1. 🧱 Movie Block Breaker (Mario leaps & smashes glowing 3D Question Blocks)
+     2. 🐢 3D Koopa Galaxy Stomp (3D Koopa Troopas orbit Mario — leap & stomp!)
+     3. 🦖 Yoshi's Tongue-Snap Feast (Yoshi shoots 3D pink tongue & pops spotted eggs!)
+     4. 🏎️ Rainbow Road 3D Kart Dash (Steer 3D Mario Kart through glowing boost gates!)
+     5. 🟢 Warp Pipe Pop-Up! (Targets pop out of 3D Warp Pipes — Mario ground-pounds!)
+     6. 🔥 Fire-Mario vs. Bob-ombs (White-cap Fire-Mario hurls bouncing 3D fireballs!)
+     7. 🌟 Rosalina's Launch-Star Planet Hop (Corkscrew through Crystal Launch Star!)
+     8. 👻 Luigi's Flashlight Mansion Boo (Shine Poltergust beam on giggling 3D Boos!)
+     9. 🍄 Toad's Carnival Cannon Blast (Blast Propeller-Mario through bullseyes!)
+    10. ⚖️ Balance-Bridge Seesaw Rescue (Level the tilting '=' bridge so Toad dances!)
+   - Includes dedicated 3D cabinets across both secret `Weber` rooms PLUS a Gold
+     `🌟 10-IN-1 MARIO` Master Hub cabinet and instant top-bar 10-game strip!
 
-2. FULL DIFFICULTIES, SPEEDS & CUSTOM SETTINGS (`⚙️ Settings` Drawer):
-   - 4 Difficulties:
-     * 🐣 Toddler (2 Giant Blocks / 3 Koopas)
-     * ⭐ Pre-K (4 Blocks / 4 Koopas)
-     * 🚀 Kinder (5 Blocks / 6 Koopas)
-     * 👑 Super Star (6 Blocks / 8 Fast Koopas!)
-   - 4 Game & Koopa Speeds:
-     * 🐢 Chill (0.5x) · 🍄 Normal (1.0x) · ⚡ Turbo (1.65x) · 🌟 Star Power (2.3x)
-   - 2 Voice Sub-Modes:
-     * 🎯 Spotlight Target (1 glowing ⭐ target to name without giving away text)
-     * 🌈 Free Choice (say ANY visible Shape, Color, Letter, Number, or Object!)
-   - 4 Helper Toggles (saved automatically in localStorage):
-     * 🔢 Counting Dots on Numbers (1-9) ON/OFF
-     * 🏷️ Word Labels on Colors & Shapes ON/OFF
-     * 👆 Allow Touch Backup in Say-It Mode ON/OFF
-     * 🔊 Mario Sound Effects ON/OFF
+2. MATHEMATICAL ZERO-CUTOFF SCREEN GUARANTEE (PORTRAIT & LANDSCAPE PHONES):
+   - Upgraded outer modal to dynamic `100dvh` + `env(safe-area-inset-bottom)` so
+     iOS Safari URL bars and Dynamic Island never clip the bottom or top.
+   - Consolidated top bars into sleek single-line horizontal-scroll strips so
+     they never wrap into 5 rows and crush the 3D viewport on narrow phones.
+   - Added `autoFitCameraNoCutoff()` + automatic 2-row shelf stacking when 5-8
+     targets spawn on narrow portrait screens so 100% of blocks, pipes, gates,
+     planets, Bob-ombs, Boos, and Koopas stay cleanly inside the safe frame!
