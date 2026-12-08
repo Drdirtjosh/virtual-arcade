@@ -1,31 +1,37 @@
 ================================================================================
-NOT YOUR MOTHER'S ARCADE — AAA_ARCADE_FINAL_MASTER_DEC7-v13
-Build Date: December 7, 2026 (v13 Master — Cinematic Super Mario Galaxy Movie Pre-K!)
+NOT YOUR MOTHER'S ARCADE — AAA_ARCADE_FINAL_MASTER_DEC7-v14
+Build Date: December 7, 2026 (v14 Master — Zero-Interference Say-It! Voice Mode + Settings!)
 ================================================================================
 
-WHAT'S UPGRADED IN v13 (MATCHED FRAME-BY-FRAME TO YOUR 2 MOVIE VIDEOS):
+WHAT'S NEW IN v14 (WEBER MARIO MOVIE PRE-K WORLD):
 
-1. ILLUMINATION MOVIE PBR GRAPHICS & FILMIC RENDERING (`ACESFilmicToneMapping` + HDR):
-   - Procedural PMREM HDR Sky & Studio Reflection Environment so brushed-brass
-     buttons, beveled golden `?` blocks, lacquered Koopa shells, and embossed
-     gold coins reflect warm light like a real CGI film render.
-   - Woven indigo denim twill + yellow seam stitching bump maps on Mario & Luigi's
-     overalls, twill fabric bump on caps/shirts, hair-strand bump on mustaches &
-     brows, radial blue/green iris textures with dual catchlights, animated
-     blinking eyelids, boot dust puffs, and squash-and-stretch jump arcs!
-   - Radiant Glowing Golden `?` Blocks (Clip 2 00:40): beveled metallic gold
-     frames with emissive warm glow + soft additive golden light-bloom halos!
-   - Hexagonal Tortoise-Scute Lacquered 3D Koopa Troopa Shells with cream rims,
-     ribbed plastron bellies, curved beaks with nostrils, and sneaker-boots.
+1. SEPARATE ZERO-INTERFERENCE "🎙️ SAY IT!" VOICE MODE vs "👆 HEAR & TOUCH" MODE:
+   - Toggle anytime in the top bar (`👆 Hear & Touch` | `🎙️ Say It!`) OR walk up
+     to the dedicated center green-neon `🎙️ SAY IT! MODE` arcade cabinet in
+     either Weber room!
+   - `👆 Hear & Touch` Mode: Neural voice calls out the prompt ("Touch the
+     Square!", "Jump on the Yellow Koopa!"); microphone stays OFF so audio plays
+     uninterrupted while the child touches the target.
+   - `🎙️ Say It!` Mode: Game does NOT auto-speak over the player's voice! A
+     bouncing 3D Golden Star-Arrow spotlights a block or Koopa silently (or
+     choose `🌈 Free Choice` in Settings to say ANY visible item!), and saying
+     "Square!", "Yellow!", "Letter B!", "Four!", or "Mushroom!" makes Mario leap
+     and smash/stomp it! (Tap `🔊 Hint` anytime if the child wants an audio clue
+     — SpeechHost cleanly pauses & resumes the mic with zero collision.)
 
-2. ICONIC SET-PIECES & SUPPORTING CAST FROM YOUR TWO CLIPS:
-   - Live cheering 3D Yoshi, Luigi, Toad, and floating golden Luma right inside
-     the Pre-K games — plus wildflower grass & fluttering yellow butterflies
-     (Clip 2 01:40 & 01:46) and the glowing Crystal 5-Point Launch Star +
-     magenta/cyan Galaxy Nebula sky dome (Clip 1 01:13, 01:33, 01:46)!
-   - Inside Weber's Room 1 (Peach's Royal White-and-Gold Gallery): Mini Shrunken
-     Bowser painting at his miniature bonsai castle & tiny easel (Clip 1 00:20 -
-     01:00 — tap him for his movie lines!) + 3D Yoshi!
-   - Inside Weber's Room 2 (Super Mario Galaxy Observatory): Princess Rosalina
-     in her turquoise gown & silver crown (Clip 1 01:26) + Crystal Launch Star!
-   - Unlocked ONLY by typing `Weber` in the Wiley Secret Door (Free Pre-K Play!).
+2. FULL DIFFICULTIES, SPEEDS & CUSTOM SETTINGS (`⚙️ Settings` Drawer):
+   - 4 Difficulties:
+     * 🐣 Toddler (2 Giant Blocks / 3 Koopas)
+     * ⭐ Pre-K (4 Blocks / 4 Koopas)
+     * 🚀 Kinder (5 Blocks / 6 Koopas)
+     * 👑 Super Star (6 Blocks / 8 Fast Koopas!)
+   - 4 Game & Koopa Speeds:
+     * 🐢 Chill (0.5x) · 🍄 Normal (1.0x) · ⚡ Turbo (1.65x) · 🌟 Star Power (2.3x)
+   - 2 Voice Sub-Modes:
+     * 🎯 Spotlight Target (1 glowing ⭐ target to name without giving away text)
+     * 🌈 Free Choice (say ANY visible Shape, Color, Letter, Number, or Object!)
+   - 4 Helper Toggles (saved automatically in localStorage):
+     * 🔢 Counting Dots on Numbers (1-9) ON/OFF
+     * 🏷️ Word Labels on Colors & Shapes ON/OFF
+     * 👆 Allow Touch Backup in Say-It Mode ON/OFF
+     * 🔊 Mario Sound Effects ON/OFF
