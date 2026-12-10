@@ -1,0 +1,12 @@
+EDUCATION ARCADE & PENTHOUSE WORLD — PIECE 10 CHECKPOINT PACK (Dec 9, 2026)
+===========================================================================
+Included in this checkpoint archive:
+  - index.html (Pieces 1-11 wired cleanly)
+  - edu_piece10_penthouse_couch_dream.js (Always-Free Penthouse Dream Couch, Starlight Storybook Fade,
+    Sculpted Console-3D Kid + Dragon + Unicorn Trio, Winged Spirit Buddy, Spyro Hills, Mario Galaxy
+    Planetoid + Launch Stars + Green Rhythm Tiles, Workshop Golden Mecha-Forge & All 8 Hybrid Bosses)
+  - edu_piece9_graphics_ui.js (Compatibility shim; full Piece 9 is backed up in Active_Code & v2_piece9.zip)
+
+Pieces 1-8 remain 100% safe in Backups_Zips -> edu_arcade_penthouse_v1_piece8.zip,
+Piece 9 is safe in edu_arcade_penthouse_v2_piece9.zip, and ALL pieces 1-12 merge into one
+standalone Master Cloudflare ZIP in Piece 12.
