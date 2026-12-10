@@ -1,33 +1,43 @@
 ================================================================================
-NOT YOUR MOTHER'S ARCADE — AAA_ARCADE_FINAL_MASTER_DEC7-v16
-Build Date: December 7, 2026 (v16 Master — All 10 3D Mario Movie Games + Zero-Cutoff Fit!)
+NOT YOUR MOTHER'S ARCADE — AAA_ARCADE_FINAL_MASTER_DEC9-v17
+Build Date: December 9, 2026 (v17 Master — 5-Room 3D Education Wing, 20 Full-3D
+Games, 7 Custom Carpets, 3D Sky Penthouse & Friendly Character Parent Messenger!)
 ================================================================================
 
-WHAT'S NEW & UPGRADED IN v16:
+1. 100% BYTE-VERIFIED UNTOUCHED OUTSIDE THE "education" / "parent" DOOR:
+   - Both secret "weber" rooms (Weber's Mushroom Kingdom & Galaxy Koopa Arena),
+     all 10 original Mario Movie 3D games, carpets, and sounds are 100% untouched.
+   - All Lobby, Outside, Wiley, 16-Bit, DrDirt Earth, Secret Lab, and Chaos rooms
+     are 100% preserved.
 
-1. ALL 10 3D MARIO MOVIE GAMES BUILT IN (PRE-K THROUGH 3RD GRADE + TOUCH & VOICE!):
-   Every game works across all 5 Grade Levels (Pre-K to 3rd Grade), all 12 Study
-   Modes (Shapes, Colors, A-Z, Words, Numbers, Objects, + Add, - Minus, x Times,
-   ÷ Divide, + - x ÷ = Signs, and Mixed!), and both `👆 Hear & Touch` and
-   `🎙️ Say It!` Voice Mode:
-     1. 🧱 Movie Block Breaker (Mario leaps & smashes glowing 3D Question Blocks)
-     2. 🐢 3D Koopa Galaxy Stomp (3D Koopa Troopas orbit Mario — leap & stomp!)
-     3. 🦖 Yoshi's Tongue-Snap Feast (Yoshi shoots 3D pink tongue & pops spotted eggs!)
-     4. 🏎️ Rainbow Road 3D Kart Dash (Steer 3D Mario Kart through glowing boost gates!)
-     5. 🟢 Warp Pipe Pop-Up! (Targets pop out of 3D Warp Pipes — Mario ground-pounds!)
-     6. 🔥 Fire-Mario vs. Bob-ombs (White-cap Fire-Mario hurls bouncing 3D fireballs!)
-     7. 🌟 Rosalina's Launch-Star Planet Hop (Corkscrew through Crystal Launch Star!)
-     8. 👻 Luigi's Flashlight Mansion Boo (Shine Poltergust beam on giggling 3D Boos!)
-     9. 🍄 Toad's Carnival Cannon Blast (Blast Propeller-Mario through bullseyes!)
-    10. ⚖️ Balance-Bridge Seesaw Rescue (Level the tilting '=' bridge so Toad dances!)
-   - Includes dedicated 3D cabinets across both secret `Weber` rooms PLUS a Gold
-     `🌟 10-IN-1 MARIO` Master Hub cabinet and instant top-bar 10-game strip!
+2. PASSWORDS & ENTRYWAYS:
+   - Wiley Door Password "education" -> Enters the 3D Education Wing Hub.
+   - Wiley Door Password "parent"    -> Enters the 3D Education Wing Hub & opens
+     the Parent Command & Friendly Character Messenger Dashboard.
+   - In-Game Chat Password "parent"  -> Silently intercepts "parent" in chat and
+     teleports straight into Parent Command (never sent to public chat!).
+   - Device Lock Option: Toggle "Lock This Device to Education Wing Only" in the
+     Parent Dashboard (or open ?mode=education) to lock specific kids/devices
+     inside the Education Wing without access to the rest of the arcade.
 
-2. MATHEMATICAL ZERO-CUTOFF SCREEN GUARANTEE (PORTRAIT & LANDSCAPE PHONES):
-   - Upgraded outer modal to dynamic `100dvh` + `env(safe-area-inset-bottom)` so
-     iOS Safari URL bars and Dynamic Island never clip the bottom or top.
-   - Consolidated top bars into sleek single-line horizontal-scroll strips so
-     they never wrap into 5 rows and crush the 3D viewport on narrow phones.
-   - Added `autoFitCameraNoCutoff()` + automatic 2-row shelf stacking when 5-8
-     targets spawn on narrow portrait screens so 100% of blocks, pipes, gates,
-     planets, Bob-ombs, Boos, and Koopas stay cleanly inside the safe frame!
+3. 7 CUSTOM PROCEDURAL CARPETS + 7 WALKABLE 3D ROOMS (20 FULL-3D GAMES — 4 PER ROOM):
+   - Built on the exact Illumination-grade 3D PBR engine with restyled original
+     characters (Captain Kai, Ranger Leo, Chef Kai, Koa the Turquoise Garden Dragon,
+     Hibiscus Sproutlings, Jewel Beetles, Copper Spice-Pots, Lantern Wisps & Carved
+     Koa Cruisers) and warm Marimba/Kalimba/Woodblock/Chime sounds:
+     * Room 0: Education Wing Hub (Compass-Rose Starlight Carpet + 20-in-1 Master)
+     * Room 1: Gardening & Living Soil (Volcanic Loam, Fern & Mycelium Carpet — 4 Games)
+     * Room 2: Carpentry & Skate Shop (Blueprint & Koa Plank Carpet — 4 Games)
+     * Room 3: Cooking, Ferments & Boba Cafe (Terracotta Boba-Pearl Carpet — 4 Games)
+     * Room 4: Reading & Pet Sanctuary Barn (Storybook & Pawprint Carpet — 4 Games)
+     * Room 5: Engineering, Space & Smart Money (Brass Gear & Orbit Carpet — 4 Games)
+     * Room 6: My 3D Sky Penthouse Pad (Gold Herringbone Rug + 10 Live 3D Upgrades!)
+
+4. FRIENDLY 3D CHARACTER PARENT MESSENGER ("TIME TO STOP" WITHOUT MELTDOWNS):
+   - Inside Parent Command, choose Koa Dragon, Captain Kai, Dr. Dirt, Hibiscus
+     Sproutling, or Astra the Starlight Guide.
+   - Choose After Current Prompt, After 3/5 Prompts, or 5/10/15-Minute Timer
+     (NEVER interrupts mid-question — waits for the child to finish and celebrate!).
+   - Character walks out and speaks friendly reasons aloud (e.g., Bedtime: "deep
+     sleep locks in what you learned and makes strong kids!"), plus optional Cozy
+     Starlight Sleep & Save Screen and 2nd-Phone Family Sync Code.
